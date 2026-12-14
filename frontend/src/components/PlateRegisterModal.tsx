@@ -482,6 +482,27 @@ export default function PlateRegisterModal({
           WebkitOverflowScrolling: "touch",
         }}
       >
+        <div
+          style={{
+            position: "sticky", top: -16, zIndex: 2,
+            display: "flex", alignItems: "center", justifyContent: "space-between",
+            margin: "-8px -8px 8px 0", background: "#fff", color: "#111827",
+          }}
+        >
+          <strong>ナンバープレートを登録</strong>
+          <button
+            type="button"
+            aria-label="登録画面を閉じる"
+            onClick={closeAll}
+            style={{
+              width: 44, height: 44, flexShrink: 0, padding: 0,
+              border: "none", borderRadius: "50%", background: "#f3f4f6",
+              color: "#374151", fontSize: 26, lineHeight: 1, cursor: "pointer",
+            }}
+          >
+            ×
+          </button>
+        </div>
         {/* プレビュー */}
         <div
           style={{
