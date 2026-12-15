@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import PrefPicker from "../components/PrefPicker";
 import JapanMap from "../components/JapanMap";
 import { supabase } from "../lib/supabaseClient";
 import type { PrefStatus } from "../lib/region";
@@ -321,6 +322,7 @@ export default function GroupMapPage() {
             )}
 
             <div style={{ marginTop: 12 }}>
+                <PrefPicker onPick={openPref} />
                 <JapanMap
                     prefStatusMap={prefStatusMap}
                     onPickPrefecture={(prefName) => {

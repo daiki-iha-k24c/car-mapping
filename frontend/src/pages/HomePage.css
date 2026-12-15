@@ -13,7 +13,7 @@
 .nc-home {
   --nc-safe-bottom: env(safe-area-inset-bottom, 0px);
   --nc-nav-height: calc(68px + var(--nc-safe-bottom));
-  --nc-map-size: clamp(272px, 100svh - 436px - var(--nc-safe-bottom), 408px);
+  --nc-map-size: clamp(272px, 100svh - 454px - var(--nc-safe-bottom), 408px);
   min-height: 100dvh;
   padding-bottom: var(--nc-nav-height);
 }
@@ -373,7 +373,7 @@ body[data-theme="night"] .app-root {
 
 @media (max-height: 730px) {
   .nc-home {
-    --nc-map-size: clamp(260px, 100svh - 398px - var(--nc-safe-bottom), 340px);
+    --nc-map-size: clamp(260px, 100svh - 414px - var(--nc-safe-bottom), 340px);
   }
   .nc-plate {
     min-height: 120px;

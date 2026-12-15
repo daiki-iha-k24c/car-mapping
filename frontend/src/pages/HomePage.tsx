@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import PrefPicker from "../components/PrefPicker";
 import JapanMap from "../components/JapanMap";
 import CompleteModal from "../components/CompleteModal";
 import PrefModal from "../components/PrefModal";
@@ -330,7 +331,7 @@ export default function HomePage() {
           </div>
         </header>
 
-        <UserSummaryBar regions={regions} refreshKey={summaryRefresh} />
+        <UserSummaryBar regions={regions} refreshKey={summaryRefresh} mapAction={<PrefPicker onPick={openPref} />} />
         <JapanMap prefStatusMap={prefProgress} onPickPrefecture={openPref} />
 
         <button
