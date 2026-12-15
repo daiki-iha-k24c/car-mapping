@@ -211,7 +211,7 @@ export default function OnboardingPage() {
   }
 
   return (
-    <div style={{ padding: 16, maxWidth: 520, margin: "0 auto" }}>
+    <div className="nc-auth" style={{ padding: 16, maxWidth: 520, margin: "0 auto" }}>
       <h2 style={{ marginTop: 0 }}>ユーザーネーム登録</h2>
       <p style={{ marginTop: 4, color: "#6b7280" }}>初回だけ入力してね（後から変更できます）</p>
 
@@ -298,7 +298,7 @@ export default function OnboardingPage() {
 
       <button
         type="button"
-        onClick={save}
+        className="nc-save" onClick={save}
         disabled={saving}
         style={{
           marginTop: 12,

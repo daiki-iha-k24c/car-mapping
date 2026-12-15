@@ -186,7 +186,7 @@ async function uploadPlateImage(args: {
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div>
-      <div style={{ fontSize: 14, color: "#111827", marginBottom: 6 }}>{label}</div>
+      <div style={{ fontSize: 14, color: "var(--nc-ink)", marginBottom: 6 }}>{label}</div>
       {children}
     </div>
   );
@@ -211,11 +211,11 @@ function Select({
         width: "100%",
         height: 44,
         borderRadius: 12,
-        border: "2px solid #e5e7eb",
+        border: "2px solid var(--nc-shadow)",
         padding: "0 12px",
         fontSize: 16,
         outline: "none",
-        background: "#fff",
+        background: "var(--nc-paper)",
       }}
     >
       <option value="">{placeholder}</option>
@@ -329,13 +329,13 @@ export default function PlateRegisterModal({
 
   const submitStyleMap: Record<SubmitState, React.CSSProperties> = {
     idle: {
-      background: "#f97316",
-      boxShadow: "0 6px 16px rgba(249,115,22,0.35)",
+      background: "var(--nc-accent)",
+      boxShadow: "0 6px 16px rgba(23,105,89,0.35)",
       cursor: "pointer",
     },
     saving: {
-      background: "#60a5fa",
-      boxShadow: "0 6px 16px rgba(96,165,250,0.35)",
+      background: "var(--nc-muted)",
+      boxShadow: "0 6px 16px rgba(23,105,89,0.35)",
       cursor: "wait",
     },
   };
@@ -471,7 +471,7 @@ export default function PlateRegisterModal({
         onClick={(e) => e.stopPropagation()}
         style={{
           width: "min(420px, 100%)",
-          background: "#fff",
+          background: "var(--nc-paper)",
           borderRadius: 20,
           padding: 16,
           boxShadow: "0 10px 30px rgba(0,0,0,0.25)",
@@ -486,7 +486,7 @@ export default function PlateRegisterModal({
           style={{
             position: "sticky", top: -16, zIndex: 2,
             display: "flex", alignItems: "center", justifyContent: "space-between",
-            margin: "-8px -8px 8px 0", background: "#fff", color: "#111827",
+            margin: "-8px -8px 8px 0", background: "var(--nc-paper)", color: "var(--nc-ink)",
           }}
         >
           <strong>ナンバープレートを登録</strong>
@@ -496,7 +496,7 @@ export default function PlateRegisterModal({
             onClick={closeAll}
             style={{
               width: 44, height: 44, flexShrink: 0, padding: 0,
-              border: "none", borderRadius: "50%", background: "#f3f4f6",
+              border: "none", borderRadius: "50%", background: "#eee9da",
               color: "#374151", fontSize: 26, lineHeight: 1, cursor: "pointer",
             }}
           >
@@ -508,10 +508,10 @@ export default function PlateRegisterModal({
           style={{
             height: 150,
             borderRadius: 14,
-            border: "2px solid #e5e7eb",
+            border: "2px solid var(--nc-shadow)",
             marginBottom: 14,
             overflow: "hidden",
-            background: "#fff",
+            background: "var(--nc-paper)",
             padding: 10,
             boxSizing: "border-box",
             display: "flex",
@@ -526,7 +526,7 @@ export default function PlateRegisterModal({
                 width: "100%",
                 height: "100%",
                 borderRadius: 12,
-                border: "2px solid #e5e7eb",
+                border: "2px solid var(--nc-shadow)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -571,11 +571,11 @@ export default function PlateRegisterModal({
                 width: "100%",
                 height: 44,
                 borderRadius: 12,
-                border: "2px solid #e5e7eb",
+                border: "2px solid var(--nc-shadow)",
                 padding: "0 12px",
                 fontSize: 16,
                 outline: "none",
-                background: "#fff",
+                background: "var(--nc-paper)",
                 boxSizing: "border-box",
               }}
             />
@@ -604,11 +604,11 @@ export default function PlateRegisterModal({
                 width: "100%",
                 height: 44,
                 borderRadius: 12,
-                border: "2px solid #e5e7eb",
+                border: "2px solid var(--nc-shadow)",
                 padding: "0 12px",
                 fontSize: 16,
                 outline: "none",
-                background: "#fff",
+                background: "var(--nc-paper)",
                 boxSizing: "border-box",
               }}
             />
@@ -623,11 +623,11 @@ export default function PlateRegisterModal({
                 width: "100%",
                 height: 44,
                 borderRadius: 12,
-                border: "2px solid #e5e7eb",
+                border: "2px solid var(--nc-shadow)",
                 padding: "0 12px",
                 fontSize: 16,
                 outline: "none",
-                background: "#fff",
+                background: "var(--nc-paper)",
                 boxSizing: "border-box",
               }}
             />
@@ -663,7 +663,7 @@ export default function PlateRegisterModal({
 
         {/* ナンバー */}
         <div style={{ marginTop: 14 }}>
-          <div style={{ fontSize: 14, color: "#111827", marginBottom: 8 }}>ナンバー</div>
+          <div style={{ fontSize: 14, color: "var(--nc-ink)", marginBottom: 8 }}>ナンバー</div>
 
           <input
             value={v.serialRaw}
@@ -678,11 +678,11 @@ export default function PlateRegisterModal({
               width: "100%",
               height: 44,
               borderRadius: 12,
-              border: "2px solid #e5e7eb",
+              border: "2px solid var(--nc-shadow)",
               padding: "0 12px",
               fontSize: 16,
               outline: "none",
-              background: "#fff",
+              background: "var(--nc-paper)",
               boxSizing: "border-box",
             }}
           />
@@ -696,7 +696,7 @@ export default function PlateRegisterModal({
 
         {/* ✅ 追加：画像選択（登録ボタンの前） */}
         <div style={{ marginTop: 16 }}>
-          <div style={{ fontSize: 14, color: "#111827", marginBottom: 8 }}>画像（必須）</div>
+          <div style={{ fontSize: 14, color: "var(--nc-ink)", marginBottom: 8 }}>画像（必須）</div>
 
           <input
             ref={fileRef}
@@ -718,8 +718,8 @@ export default function PlateRegisterModal({
                 height: 44,
                 padding: "0 14px",
                 borderRadius: 12,
-                border: "2px solid #e5e7eb",
-                background: "#fff",
+                border: "2px solid var(--nc-shadow)",
+                background: "var(--nc-paper)",
                 fontWeight: 900,
                 cursor: "pointer",
               }}
@@ -758,9 +758,9 @@ export default function PlateRegisterModal({
               style={{
                 marginTop: 10,
                 borderRadius: 14,
-                border: "2px solid #e5e7eb",
+                border: "2px solid var(--nc-shadow)",
                 overflow: "hidden",
-                background: "#fff",
+                background: "var(--nc-paper)",
               }}
             >
               <img

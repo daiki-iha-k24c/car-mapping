@@ -953,3 +953,113 @@ body[data-theme="night"] .seg.active {
   top: 56px;
   z-index: 1000;   /* overlayより上 */
 }
+
+
+/* Shared surfaces and controls */
+.app-root {
+  --text: var(--nc-ink);
+  --muted: var(--nc-muted);
+  --border: var(--nc-shadow);
+  color: var(--nc-ink);
+  --nc-map-size: 460px;
+}
+ a:where(:not(.nc-home a)) { color: var(--nc-accent); }
+.app-root .container { padding: 16px; }
+.app-root .header {
+  color: var(--nc-ink);
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--nc-shadow);
+  border-radius: 0;
+  padding: 4px 0 14px;
+  gap: 10px;
+  text-shadow: none;
+  margin-bottom: 16px;
+}
+.app-root .header :is(h1,h2,h3), .nc-auth h2 {
+  font-size: clamp(17px, 5vw, 21px);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  color: var(--nc-ink);
+}
+.app-root .header :is(h1,h2,h3)::before, .nc-auth h2::before {
+  content: "NC";
+  display: inline-block;
+  vertical-align: 2px;
+  margin-right: 8px;
+  padding: 5px 6px;
+  background: var(--nc-accent);
+  color: white;
+  border-radius: 5px;
+  font: bold 13px/1 monospace;
+}
+.app-root .header-actions, .app-root .header > .btn { flex-shrink: 0; }
+.app-root .btn, .app-root .seg, .nc-save {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 11px;
+  background: var(--nc-paper);
+  color: var(--nc-accent);
+  border: 1px solid var(--nc-shadow);
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.app-root .seg { gap: 2px; padding: 4px; flex-wrap: wrap; }
+.app-root .segmented { background: #ede8d9; }
+.app-root .btn:hover { border-color: var(--nc-line); }
+.app-root .btn.primary, .app-root .btn[type=submit], .app-root .seg.active,
+.app-root .btn[aria-pressed=true], .nc-save {
+  background: var(--nc-accent);
+  color: white;
+  border-color: var(--nc-accent);
+  box-shadow: 0 3px 8px #214b4214;
+}
+.app-root .btn[type=submit], .nc-save { min-height: 48px; font-size: 16px; }
+.app-root button:disabled { cursor: not-allowed; }
+.app-root input:not([type=file],[type=checkbox],[type=radio],[type=range]), .app-root select, .app-root textarea {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  font-size: 16px;
+  color: var(--nc-ink);
+  border: 1px solid var(--nc-shadow);
+  background: #fff;
+  border-radius: 11px;
+}
+.app-root :is(button,a,input,select,textarea):focus-visible {
+  outline: 2px solid var(--nc-accent);
+  outline-offset: 2px;
+}
+.app-root .card, .app-root .summaryBar, .nc-auth form, .app-root .item {
+  background: var(--nc-paper);
+  border-radius: 15px;
+  border: 1px solid var(--nc-shadow);
+  padding: 14px;
+  box-shadow: 0 3px 0 #224b430d;
+}
+.nc-auth { margin-block: 6vh; }
+.nc-auth form { padding: 20px; }
+.nc-auth label { min-width: 0; }
+.nc-auth .small { font-weight: 650; }
+.app-root .summaryBar {
+  border: 2px solid var(--nc-ink);
+  outline: 1px solid var(--nc-line);
+  outline-offset: -6px;
+  padding: 15px 18px;
+  box-shadow: 0 4px var(--nc-shadow);
+}
+.app-root .summaryLabel { color: var(--nc-muted); }
+.app-root .summaryValue { color: var(--nc-accent); }
+.app-root .summaryDivider { background: var(--nc-shadow); }
+.app-root .serial-have { border: 1px solid var(--nc-accent); background: var(--nc-paper); }
+.app-root .serial-ph { border: 1px solid #dedaca; background: #f1ebdc; }
+.app-root .serial-num { opacity: .72; color: var(--nc-muted); font-size: 15px; }
+.nc-collection { margin: auto; max-width: 520px; }
+.nc-sort { display: grid; gap: 5px; grid-template-columns: repeat(3,1fr); margin-bottom: 14px; }
+.nc-sort .btn { font-size: 13px; padding-inline: 3px; }
+.app-root footer { color: var(--nc-muted); }

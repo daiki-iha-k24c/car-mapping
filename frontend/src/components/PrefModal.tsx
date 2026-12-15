@@ -102,7 +102,7 @@ export default function PrefModal({
           width: "min(800px, 100%)",
           maxHeight: "80vh",
           overflow: "auto",
-          background: "#fff",
+          background: "var(--nc-paper)",
           borderRadius: 14,
           boxShadow: "0 20px 60px rgba(0,0,0,0.25)",
           padding: 16,
@@ -167,7 +167,7 @@ export default function PrefModal({
                             borderRadius: 999,
                             border: "1px solid #e5e7eb",
                             opacity: completed ? 1 : 0.5,
-                            background: completed ? "#fff" : "#f8fafc",
+                            background: completed ? "#dcf2e6" : "#f3efe5",
                           }}
                         >
                           {completed ? `発見済み（${plates.length}）` : "未発見"}

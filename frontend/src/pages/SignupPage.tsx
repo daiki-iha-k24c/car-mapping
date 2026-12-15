@@ -42,7 +42,7 @@ export default function SignUpPage() {
   }
 
   return (
-    <div className="container" style={{ maxWidth: 520, margin: "0 auto", padding: 16 }}>
+    <div className="container nc-auth" style={{ maxWidth: 520, marginInline: "auto", padding: 16 }}>
       <h2 style={{ marginTop: 0 }}>新規登録</h2>
 
       <div style={{ marginBottom: 12 }}>

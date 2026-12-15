@@ -330,7 +330,7 @@ export default function GroupMapPage() {
             </div>
 
             <div className="small" style={{ marginTop: 8 }}>
-                色：未記録 / 一部 / 完全（グループ内の達成状況）
+                あなたと相互フォロー中のメンバーの達成状況です。
             </div>
 
             {/* --- Prefecture modal --- */}
@@ -364,7 +364,7 @@ export default function GroupMapPage() {
                             maxHeight: "82vh",
                             overflow: "auto",
 
-                            background: "#fff",
+                            background: "var(--nc-paper)",
                             color: "#111827",
 
                             // ✅ 夜テーマの変数をここで打ち消す
@@ -505,7 +505,7 @@ export default function GroupMapPage() {
                                                                         style={{
                                                                             border: "2px solid #e5e7eb",
                                                                             borderRadius: 14,
-                                                                            background: "#fff",
+                                                                            background: "var(--nc-paper)",
                                                                             padding: 8,
                                                                             cursor: "pointer",
                                                                             textAlign: "left",
@@ -531,7 +531,7 @@ export default function GroupMapPage() {
                                                                                 borderRadius: 12,
                                                                                 border: "2px solid #e5e7eb",
                                                                                 overflow: "hidden",
-                                                                                background: "#fff",
+                                                                                background: "var(--nc-paper)",
                                                                                 display: "flex",
                                                                                 alignItems: "center",
                                                                                 justifyContent: "center",

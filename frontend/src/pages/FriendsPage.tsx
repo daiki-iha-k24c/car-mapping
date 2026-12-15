@@ -385,7 +385,7 @@ export default function FriendPage() {
       {/* 検索 */}
       <div
         style={{
-          background: "#fff",
+          background: "var(--nc-paper)",
           borderRadius: 14,
           padding: 12,
           boxShadow: "0 6px 20px rgba(0,0,0,0.06)",
@@ -467,7 +467,7 @@ export default function FriendPage() {
       {/* 一覧 */}
       <div
         style={{
-          background: "#fff",
+          background: "var(--nc-paper)",
           borderRadius: 14,
           padding: 12,
           boxShadow: "0 6px 20px rgba(0,0,0,0.06)",
@@ -581,7 +581,7 @@ export default function FriendPage() {
           <div
             style={{
               width: "min(520px, 100%)",
-              background: "#fff",
+              background: "var(--nc-paper)",
               borderRadius: 16,
               padding: 16,
               boxShadow: "0 10px 30px rgba(0,0,0,0.2)",

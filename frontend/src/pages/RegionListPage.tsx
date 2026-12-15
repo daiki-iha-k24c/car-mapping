@@ -365,8 +365,8 @@ export default function RegionListPage() {
             <div
               key={area}
               style={{
-                background: "#fff",
-                border: "1px solid #eee",
+                background: "var(--nc-paper)",
+                border: "1px solid var(--nc-shadow)",
                 borderRadius: 14,
                 overflow: "hidden",
               }}
@@ -377,7 +377,7 @@ export default function RegionListPage() {
                 style={{
                   width: "100%",
                   border: "none",
-                  background: "#fff",
+                  background: "var(--nc-paper)",
                   padding: 14,
                   cursor: "pointer",
                   display: "flex",

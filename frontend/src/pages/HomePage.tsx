@@ -15,7 +15,23 @@ import PlatePeekModal from "../components/PlatePeekModal";
 import { listPlatesCloud } from "../storage/platesCloud";
 import type { Plate } from "../storage/plates";
 import UserSummaryBar from "../components/UserSummaryBar";
+import { APP_VERSION } from "../version";
+import "./HomePage.css";
 
+const menuLinks = [
+  { to: "/ranking", label: "ランキング" },
+  { to: "/group", label: "みんなで埋める日本地図" },
+  { to: "/collection", label: "ナンバーコレクション（個人）" },
+  { to: "/serial-collection/global", label: "ナンバーコレクション（みんな）" },
+  { to: "/friends", label: "フレンド" },
+];
+
+const tabs = [
+  { to: "/", label: "マップ", icon: "M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3z M9 2v17M15 5v17" },
+  { to: "/collection", label: "図鑑", icon: "M3 5h18v14H3z M7 10h10M7 14h4" },
+  { to: "/ranking", label: "ランキング", icon: "M3 21V10h6v11M9 21V3h6v18M15 21V13h6v8M3 21h18" },
+  { to: "/friends", label: "フレンド", icon: "M16 21v-2a7 6 0 0 0-14 0v2M13 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M17 4q6 4 0 7M18 14q4 1 4 7" },
+];
 
 function normRegionName(s: string) {
   return (s || "").trim().replace(/\s+/g, "");
@@ -50,10 +66,6 @@ export default function HomePage() {
   const AVATAR_BUCKET = "avatars";
   const [summaryRefresh, setSummaryRefresh] = useState(0);
 
-
-
-
-
   // ✅ ホームから開く登録モーダル
   const [plateOpen, setPlateOpen] = useState(false);
   // ✅ 登録済みプレート一覧（ホームで表示＆ポップアップ用）
@@ -65,7 +77,6 @@ export default function HomePage() {
     setPeekPlate(p);
     setPeekOpen(true);
   };
-
 
   // ✅ localStorage分離に使う userId（Supabase user.id）
 
@@ -108,7 +119,6 @@ export default function HomePage() {
       const { data } = await supabase.auth.getSession();
       console.log("SESSION NOW:", data.session);
 
-
       if (error) {
         console.error("profiles read error:", error);
         // 無限ロードにせず、必要ならメッセージ出す（最低限 console でOK）
@@ -121,7 +131,6 @@ export default function HomePage() {
       }
     })();
   }, [loading, userId, navigate]);
-
 
   // 2) userIdが確定したら localStorage をロード
   useEffect(() => {
@@ -140,13 +149,11 @@ export default function HomePage() {
     })().catch(console.error);
   }, [userId]);
 
-
   // 3) recordMap が変わったら保存（※レンダー中に保存しない）
   useEffect(() => {
     if (!userId) return;
     saveRecordsCloud(userId, recordMap).catch(console.error);
   }, [userId, recordMap]);
-
 
   const prefProgress = useMemo(
     () => buildPrefProgress(regions, recordMap),
@@ -255,146 +262,123 @@ export default function HomePage() {
     [me?.avatar_url]
   );
 
-
+  useEffect(() => {
+    if (!menuOpen) return;
+    const closeOnEscape = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [menuOpen]);
 
   return (
-
-    <div className="container">
-      <div className="header">
-        <div>
-          <h3 style={{ margin: 0 }}>𝙽𝚞𝚖𝚋𝚎𝚛-𝙲𝚘𝚕𝚕𝚎𝚌𝚝𝚒𝚘𝚗</h3>
-        </div>
-
-        <div className="header-actions">
-          {/* ✅ 追加：ユーザー表示 */}
+    <div className="nc-home">
+      <main className="nc-home__content">
+        <header className="nc-home__header">
+          <h1 className="nc-home__brand">
+            <span aria-hidden="true">NC</span>
+            Number Collection
+          </h1>
           {me?.username && (
-            <button
-              type="button"
-              className="header-user"
-              onClick={() => navigate("/me")}
-              aria-label="ユーザーページへ"
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 6,
-                marginRight: 8,
-                background: "#ffffff",
-                padding: "8px",
-                cursor: "pointer",
-                border: "1px solid black",
-                borderRadius: "10px",
-              }}
+            <Link
+              to="/me"
+              className="nc-home__profile"
+              aria-label={`ユーザーページへ（${me.username}）`}
+              title={me.username}
             >
-
               <img
                 src={meAvatarSrc || "/avatar-default.png"}
-                alt="avatar"
-                width={30}
-                height={30}
-                style={{
-                  borderRadius: "999px",
-                  objectFit: "cover",
-                  border: "1px solid rgba(0,0,0,0.15)",
-                }}
-                onError={(e) => {
-                  // 非表示じゃなくてデフォルトに戻す方が体験良い
-                  (e.currentTarget as HTMLImageElement).src = "/avatar-default.png";
+                alt=""
+                width={32}
+                height={32}
+                onError={(event) => {
+                  const image = event.currentTarget;
+                  if (image.getAttribute("src") !== "/avatar-default.png") {
+                    image.src = "/avatar-default.png";
+                  }
                 }}
               />
-
-              <span style={{ fontSize: 13, fontWeight: 600 }}>
-                {me.username}
-              </span>
-            </button>
+              <span>{me.username}</span>
+            </Link>
           )}
-
-          <div className="actions-mobile">
+          <div className="nc-home__menu">
             <button
-              className="btn"
+              type="button"
+              className="nc-home__toggle"
               aria-label="メニュー"
-              onClick={() => setMenuOpen((v) => !v)}
+              aria-expanded={menuOpen}
+              aria-controls={menuOpen ? "home-menu" : undefined}
+              onClick={() => setMenuOpen((open) => !open)}
             >
-              ☰
+              <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+              </svg>
             </button>
-
             {menuOpen && (
               <>
-                {/* ✅ 外側クリックで閉じるためのオーバーレイ */}
-                <div
-                  className="menu-overlay"
-                  onClick={() => setMenuOpen(false)}
-                />
-
-                {/* ✅ メニュー本体（ここをクリックしても閉じない） */}
-                <div
-                  className="menu-popover"
-                  role="menu"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <Link
-                    to="/ranking"
-                    className="menu-item"
-                    onClick={() => setMenuOpen(false)}
-                  >
-                    👑ランキング
-                  </Link>
-
-                  <Link
-                    to="/group"
-                    className="menu-item"
-                    onClick={() => setMenuOpen(false)}
-                  >
-                    🗾みんなで埋める日本地図
-                  </Link>
-
-                  <Link
-                    to="/collection"
-                    className="menu-item"
-                    onClick={() => setMenuOpen(false)}
-                  >
-                    🗾ナンバーコレクション(個人)
-                  </Link>
-
-                  <Link
-                    to="/serial-collection/global"
-                    className="menu-item"
-                    onClick={() => setMenuOpen(false)}
-                  >
-                    🌐 ナンバーコレクション(みんな)
-                  </Link>
-
-                  <Link
-                    to="/friends"
-                    className="menu-item"
-                    onClick={() => setMenuOpen(false)}>
-                    👥 フレンド
-                  </Link>
-
-
-                </div>
+                <div className="menu-overlay" onClick={() => setMenuOpen(false)} />
+                <nav id="home-menu" className="nc-home__links" aria-label="メニュー">
+                  {menuLinks.map(({ to, label }) => (
+                    <Link key={to} to={to} onClick={() => setMenuOpen(false)}>
+                      {label}
+                    </Link>
+                  ))}
+                  <small>Number Collection　{APP_VERSION}</small>
+                </nav>
               </>
             )}
-
           </div>
-        </div>
-      </div>
-      <UserSummaryBar regions={regions} refreshKey={summaryRefresh} />
-      <div className="stack">
+        </header>
 
+        <UserSummaryBar regions={regions} refreshKey={summaryRefresh} />
         <JapanMap prefStatusMap={prefProgress} onPickPrefecture={openPref} />
 
-        <PrefModal
-          open={prefOpen}
-          prefName={pickedPref}
-          regionsInPref={regionsInPref}
-          recordMap={recordMap}
-          userId={userId}
-          onClose={closePref}
-          onOpenPlate={openPlate}
-        // PrefModal内で地域クリック→達成モーダルを開く設計ならこれを渡す
-        // onPickRegion={openComplete}
-        />
-      </div>
+        <button
+          className="nc-home__register"
+          type="button"
+          onClick={() => setPlateOpen(true)}
+          disabled={!userId}
+          title={!userId ? "ログイン確認中..." : undefined}
+        >
+          <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M10 3v14M3 10h14" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+          </svg>
+          ナンバープレートを登録
+        </button>
+        {!loading && !username && (
+          <div className="card" style={{ padding: 12, marginBottom: 12 }}>
+            ユーザーネームが未設定です。
+            <button className="btn" onClick={() => navigate("/Onboarding")}>設定する</button>
+          </div>
+        )}
+      </main>
+
+      <nav className="nc-home__nav" aria-label="メインナビゲーション">
+        {tabs.map(({ to, label, icon }) => (
+          <Link
+            key={to}
+            to={to}
+            aria-current={to === "/" ? "page" : undefined}
+            onClick={to === "/" ? () => window.scrollTo(0, 0) : undefined}
+          >
+            <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d={icon} />
+            </svg>
+            {label}
+          </Link>
+        ))}
+      </nav>
+
+      <PrefModal
+        open={prefOpen}
+        prefName={pickedPref}
+        regionsInPref={regionsInPref}
+        recordMap={recordMap}
+        userId={userId}
+        onClose={closePref}
+        onOpenPlate={openPlate}
+      />
 
       <CompleteModal
         open={modalOpen}
@@ -425,28 +409,6 @@ export default function HomePage() {
         onClose={() => setHelpOpen(false)}
         onClearAll={handleClearAll}
       />
-
-      <div style={{ display: "flex", gap: 10, marginBottom: 12, paddingTop: 10 }}>
-        <button
-          className="cta-btn"
-          onClick={() => setPlateOpen(true)}
-          disabled={!userId} // ✅ userId確定前は押せない
-          title={!userId ? "ログイン確認中..." : ""}
-        >
-          ナンバープレートを登録
-        </button>
-      </div>
-      {
-        !loading && !username && (
-          <div className="card" style={{ padding: 12, marginBottom: 12 }}>
-            ユーザーネームが未設定です。
-            <button className="btn" onClick={() => navigate("/Onboarding")}>設定する</button>
-          </div>
-        )
-      }
-    </div >
+    </div>
   );
 }
-/*
-
-*/ 

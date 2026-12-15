@@ -178,34 +178,25 @@ export default function RankingPage() {
         </div>
       </div>
 
-      <div style={{ display: "flex", gap: 8, margin: "10px 0 14px", flexWrap: "wrap" }}>
+      <div className="nc-sort">
         <button
           className="btn"
           onClick={() => setSortKey("points")}
-          style={{
-            opacity: sortKey === "points" ? 1 : 0.6,
-            fontWeight: sortKey === "points" ? 800 : 600,
-          }}
+          aria-pressed={sortKey === "points"}
         >
           ポイント
         </button>
         <button
           className="btn"
           onClick={() => setSortKey("completed")}
-          style={{
-            opacity: sortKey === "completed" ? 1 : 0.6,
-            fontWeight: sortKey === "completed" ? 800 : 600,
-          }}
+          aria-pressed={sortKey === "completed"}
         >
           登録地域数
         </button>
         <button
           className="btn"
           onClick={() => setSortKey("plates")}
-          style={{
-            opacity: sortKey === "plates" ? 1 : 0.6,
-            fontWeight: sortKey === "plates" ? 800 : 600,
-          }}
+          aria-pressed={sortKey === "plates"}
         >
           登録プレート数
         </button>
@@ -243,8 +234,8 @@ export default function RankingPage() {
                   borderRadius: 14,
 
                   // ✅ 自分だけハイライト
-                  background: isMe ? "#fff7ed" : "#fff",
-                  border: isMe ? "2px solid #fb923c" : "1px solid #eee",
+                  background: isMe ? "#fff7ed" : "var(--nc-paper)",
+                  border: isMe ? "2px solid #fb923c" : "1px solid var(--nc-shadow)",
                   boxShadow: isMe ? "0 8px 22px rgba(251,146,60,0.22)" : "none",
                 }}
               >
@@ -271,7 +262,7 @@ export default function RankingPage() {
                           height: 28,
                           borderRadius: "50%",
                           objectFit: "cover",
-                          border: isMe ? "2px solid #fb923c" : "1px solid #eee",
+                          border: isMe ? "2px solid #fb923c" : "1px solid var(--nc-shadow)",
                         }}
                       />
                     ) : (
@@ -281,7 +272,7 @@ export default function RankingPage() {
                           height: 28,
                           borderRadius: "50%",
                           background: "#f3f4f6",
-                          border: isMe ? "2px solid #fb923c" : "1px solid #eee",
+                          border: isMe ? "2px solid #fb923c" : "1px solid var(--nc-shadow)",
                         }}
                       />
                     )}
@@ -296,7 +287,7 @@ export default function RankingPage() {
                             padding: "2px 8px",
                             borderRadius: 999,
                             background: "#fb923c",
-                            color: "#fff",
+                            color: "var(--nc-paper)",
                             fontWeight: 900,
                           }}
                         >
@@ -343,8 +334,8 @@ export default function RankingPage() {
       <div style={{ marginTop: 16 }}>
         <details
           style={{
-            background: "#fff",
-            border: "1px solid #eee",
+            background: "var(--nc-paper)",
+            border: "1px solid var(--nc-shadow)",
             borderRadius: 14,
             padding: 12,
           }}
@@ -361,7 +352,7 @@ export default function RankingPage() {
                   border: "1px solid #f0f0f0",
                   borderRadius: 12,
                   padding: 10,
-                  background:"linear-gradient(#ffffff, #f3bf88)",
+                  background:"#fff5df",
                 }}
               >
                 <div style={{ fontWeight: 900 }}>

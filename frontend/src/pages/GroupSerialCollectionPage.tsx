@@ -86,7 +86,7 @@ export default function GlobalSerialCollectionPage() {
   if (error) return <div style={{ padding: 16 }}>エラー: {error}</div>;
 
   return (
-    <div style={{ padding: 12 }}>
+    <div className="nc-collection" style={{ padding: 12 }}>
       <div className="header">
         <div>
           <h3 style={{ margin: "8px 0" }}>ナンバーコレクション(みんな)</h3>

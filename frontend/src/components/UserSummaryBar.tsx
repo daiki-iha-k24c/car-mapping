@@ -91,36 +91,36 @@ export default function UserSummaryBar({regions, refreshKey = 0  }: Props) {
 
   if (!userId) return null;
 
+  const remaining = Math.max(0, totalRegions - completedRegions);
+  const ready = !loading && !err;
+
   return (
-    <div className="summaryBar">
-      {loading ? (
-        <div className="summarySkeleton">読み込み中…</div>
-      ) : err ? (
-        <div className="summaryError">⚠️ サマリー取得に失敗：{err}</div>
-      ) : (
-        <>
-          <div className="summaryItem">
-            <div className="summaryLabel">登録地域</div>
-            <div className="summaryValue">
-              {completedRegions} / {totalRegions}
-              <span className="summarySub2">({pct}%)</span>
+    <>
+      <section className="nc-plate" aria-label="収集状況" aria-busy={loading}>
+        {loading ? (
+          <span>読み込み中…</span>
+        ) : err ? (
+          <div className="summaryError" role="alert">サマリー取得に失敗：{err}</div>
+        ) : (
+          <>
+            <h2>全国　地域コレクション</h2>
+            <div className="nc-plate__count">
+              <strong>{completedRegions}</strong> / {totalRegions} 地域
             </div>
-          </div>
-
-          <div className="summaryDivider" />
-
-          <div className="summaryItem">
-            <div className="summaryLabel">総登録プレート</div>
-            <div className="summaryValue">
-              {totalPlates}
-              <span className="summarySub">枚</span>
-              <span className="summarySub2">
-                : {pointsLoading ? "…" : `${totalPoints}pt`}
-              </span>
+            <div className="nc-plate__track" aria-hidden="true">
+              <div style={{ width: `${Math.min(pct, 100)}%` }} />
             </div>
-          </div>
-        </>
-      )}
-    </div>
+            <div className="nc-plate__metrics">
+              <span>達成率 {pct}%</span>
+              <span>{totalPlates} 枚　·　{pointsLoading ? "…" : totalPoints} pt</span>
+            </div>
+          </>
+        )}
+      </section>
+      <div className="nc-map-heading">
+        <h2>全国マップ</h2>
+        {ready && <span>残り {remaining} 地域</span>}
+      </div>
+    </>
   );
 }

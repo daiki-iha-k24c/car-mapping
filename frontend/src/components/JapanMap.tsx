@@ -11,12 +11,6 @@ const PREF_BY_CODE: Record<string, string> = {
   "43": "熊本県", "44": "大分県", "45": "宮崎県", "46": "鹿児島県",
 };
 
-function fillByStatus(status: PrefStatus) {
-  if (status === "complete") return "#e2041b";
-  if (status === "partial") return "#00b43d";
-  return "#ffffff";
-}
-
 export default function JapanMap({
   prefStatusMap,
   onPickPrefecture,
@@ -51,9 +45,7 @@ export default function JapanMap({
       const prog = prefStatusMap[prefName];
       const status: PrefStatus = prog?.status ?? "none";
 
-      el.style.fill = fillByStatus(status);
-      el.style.stroke = "gray";
-      el.style.strokeWidth = "1.5";
+      el.dataset.status = status;
       el.style.cursor = "pointer";
 
       el.onclick = () => onPickPrefecture(prefName);
@@ -63,20 +55,17 @@ export default function JapanMap({
   }, [prefStatusMap, svgText, onPickPrefecture]);
 
   return (
-    <div className="mapCard glass">
-      <div className="card-bg" />
-      <div className="card-body">
-        {/* タイトル */}
-        <div className="card-header">
-        </div>
-
-        <div ref={containerRef} style={{ width: "100%" }} dangerouslySetInnerHTML={{ __html: svgText }} />
-
-        {/* 凡例 */}
-        <div className="legend">
-          {/* 色：未記録 / 一部 / 完全（3段階） */}
-        </div>
-      </div>
+    <div className="nc-map">
+      <div
+        className="nc-map__graphic"
+        ref={containerRef}
+        dangerouslySetInnerHTML={{ __html: svgText }}
+      />
+      <ul className="nc-map__legend" aria-label="収集状況の凡例">
+        <li data-status="none">未登録</li>
+        <li data-status="partial">収集中</li>
+        <li data-status="complete">コンプリート</li>
+      </ul>
     </div>
   );
 }

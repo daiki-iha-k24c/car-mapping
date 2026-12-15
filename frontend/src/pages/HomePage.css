@@ -1,0 +1,400 @@
+.app-root {
+  --nc-ink: #224b43;
+  --nc-muted: #50645f;
+  --nc-accent: #176959;
+  --nc-orange: #f7ad50;
+  --nc-empty: #e1dfce;
+  --nc-paper: #fffef9;
+  --nc-line: #71948a;
+  --nc-shadow: #dedaca;
+  --nc-surface: #fff9eb;
+}
+
+.nc-home {
+  --nc-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --nc-nav-height: calc(68px + var(--nc-safe-bottom));
+  --nc-map-size: clamp(272px, 100svh - 436px - var(--nc-safe-bottom), 408px);
+  min-height: 100dvh;
+  padding-bottom: var(--nc-nav-height);
+}
+
+/* Keep the existing animated sky behind a warm, lightly tinted home surface. */
+.app-root::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--nc-surface);
+  opacity: .97;
+  pointer-events: none;
+}
+
+body[data-theme="morning"] .app-root {
+  --nc-surface: #fffcf1;
+}
+
+body[data-theme="evening"] .app-root {
+  --nc-surface: #fff0da;
+}
+
+body[data-theme="night"] .app-root {
+  --nc-surface: #fff8e9;
+}
+
+.nc-home__content {
+  max-width: 464px;
+  margin-inline: auto;
+  padding: 12px 18px 18px;
+  color: var(--nc-ink);
+}
+
+.nc-home__header,
+.nc-home__brand,
+.nc-home__profile,
+.nc-home__toggle,
+.nc-home__register {
+  display: flex;
+  align-items: center;
+}
+
+.nc-home__header {
+  min-height: 44px;
+  margin: 0 -10px 14px 0;
+}
+
+.nc-home__brand {
+  gap: 7px;
+  margin: 0 auto 0 0;
+  font: 700 clamp(16px, 4.6vw, 19px)/1.15 Arial, sans-serif;
+  letter-spacing: -.7px;
+  white-space: nowrap;
+}
+
+.nc-home__brand span {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 23px;
+  border-radius: 5px;
+  font: bold 13px monospace;
+  color: white;
+  background: var(--nc-accent);
+  letter-spacing: 0;
+}
+
+.nc-home__profile {
+  min-height: 44px;
+  min-width: 44px;
+  justify-content: center;
+  margin-left: 6px;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--nc-ink);
+}
+
+.nc-home__profile img {
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid #224b4333;
+}
+
+.nc-home__profile span {
+  max-width: 72px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.nc-home__menu {
+  position: relative;
+}
+
+.nc-home__toggle {
+  justify-content: center;
+  cursor: pointer;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--nc-ink);
+}
+
+.nc-home__links {
+  position: absolute;
+  z-index: 1000;
+  right: 4px;
+  top: 100%;
+  width: min(312px, 100vw - 32px);
+  max-height: calc(100dvh - 72px);
+  overflow: auto;
+  border-radius: 16px;
+  background: var(--nc-paper);
+  border: 1px solid var(--nc-shadow);
+  box-shadow: 0 12px 36px #243b3333;
+}
+
+.nc-home__links a {
+  display: flex;
+  align-items: center;
+  min-height: 50px;
+  padding: 10px 16px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--nc-ink);
+  border-bottom: 1px solid #224b431a;
+}
+
+.nc-home__links small {
+  display: block;
+  padding: 10px 16px;
+  color: var(--nc-muted);
+  font-size: 12px;
+}
+
+.nc-home__register {
+  width: 100%;
+  min-height: 52px;
+  margin-top: 18px;
+  justify-content: center;
+  gap: 10px;
+  padding: 10px;
+  border: none;
+  border-radius: 13px;
+  background: var(--nc-accent);
+  color: white;
+  box-shadow: 0 5px 12px #194c3817;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.nc-home__register:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
+.nc-home__register:active {
+  background: #0f5246;
+}
+
+.nc-home__nav {
+  position: fixed;
+  z-index: 5;
+  bottom: 0;
+  inset-inline: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 116px));
+  justify-content: center;
+  min-height: var(--nc-nav-height);
+  padding-bottom: var(--nc-safe-bottom);
+  background: var(--nc-surface);
+  border-top: 1px solid #224b4326;
+}
+
+.nc-home__nav a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px 0;
+  color: var(--nc-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.nc-home__nav a[aria-current] {
+  color: var(--nc-accent);
+  font-weight: 800;
+}
+
+.nc-home__nav a[aria-current] svg {
+  fill: #1769591a;
+}
+
+.nc-home__nav a:hover,
+.nc-home__links a:hover {
+  background: #1769590d;
+}
+
+.nc-home > .backdrop {
+  z-index: 1000;
+}
+
+@media (max-width: 374px) {
+  .nc-home__profile span {
+    display: none;
+  }
+  .nc-home__content {
+    padding-inline: 12px;
+  }
+}
+
+/* ナンバープレート型の集計欄 */
+.nc-plate {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 134px;
+  padding: 12px 20px;
+  text-align: center;
+  border: 2px solid var(--nc-ink);
+  border-radius: 12px;
+  outline: 1px solid var(--nc-line);
+  outline-offset: -6px;
+  background: var(--nc-paper);
+  box-shadow: 0 4px var(--nc-shadow);
+  font-variant-numeric: tabular-nums;
+}
+
+.nc-plate::before,
+.nc-plate::after {
+  content: "";
+  position: absolute;
+  top: 17px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #bbc5bf;
+  box-shadow: inset 1px 2px 3px #253d3955, 0 1px 1px #fff;
+}
+
+.nc-plate::before { left: 9%; }
+.nc-plate::after { right: 9%; }
+
+.nc-plate h2 {
+  font-size: 14px;
+  line-height: 20px;
+  margin: 0;
+}
+
+.nc-plate__count {
+  font-size: 14px;
+}
+
+.nc-plate__count strong {
+  font: 700 40px/1.08 monospace;
+  letter-spacing: 1px;
+}
+
+.nc-plate__track {
+  margin: 7px 0;
+  background: #efe6d2;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.nc-plate__track > div {
+  height: 6px;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #df872f, #ffbf60);
+}
+
+.nc-plate__metrics,
+.nc-map-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.nc-map-heading {
+  margin: 16px 6px 4px;
+}
+
+.nc-map-heading h2 {
+  font-size: 17px;
+  line-height: 24px;
+  margin: 0;
+}
+
+/* ホーム専用の地図と凡例 */
+.nc-map {
+  font-size: 12px;
+}
+
+.nc-map__graphic {
+  background: radial-gradient(#82754720 .9px, transparent 1px) center / 14px 14px;
+  border-radius: 18px;
+}
+
+.nc-map__graphic svg {
+  display: block;
+  width: min(100%, var(--nc-map-size));
+  height: auto;
+  margin-inline: auto;
+}
+
+.nc-map .prefecture {
+  fill: var(--nc-empty);
+  stroke: #fffef9;
+  stroke-width: 1.4;
+}
+
+.nc-map [data-status="none"] { --region-color: var(--nc-empty); }
+.nc-map [data-status="partial"] { --region-color: var(--nc-orange); }
+.nc-map [data-status="complete"] { --region-color: var(--nc-accent); }
+
+.nc-map .prefecture[data-status] {
+  fill: var(--region-color);
+}
+
+.nc-map__legend {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+  line-height: 18px;
+}
+
+.nc-map__legend li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.nc-map__legend li::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  background: var(--region-color);
+  border-radius: 3px;
+}
+
+@media (max-height: 730px) {
+  .nc-home {
+    --nc-map-size: clamp(260px, 100svh - 398px - var(--nc-safe-bottom), 340px);
+  }
+  .nc-plate {
+    min-height: 120px;
+    padding-block: 9px;
+  }
+  .nc-plate__count strong {
+    font-size: 36px;
+  }
+  .nc-map-heading {
+    margin-top: 12px;
+  }
+  .nc-map__legend {
+    margin-top: 8px;
+  }
+  .nc-home__content {
+    padding-block: 6px 12px;
+  }
+  .nc-home__header {
+    margin-bottom: 8px;
+  }
+  .nc-home__register {
+    margin-top: 12px;
+  }
+}

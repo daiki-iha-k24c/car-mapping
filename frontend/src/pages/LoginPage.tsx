@@ -39,7 +39,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="container" style={{ maxWidth: 520, margin: "0 auto", padding: 16 }}>
+    <div className="container nc-auth" style={{ maxWidth: 520, marginInline: "auto", padding: 16 }}>
       <h2 style={{ marginTop: 0 }}>ログイン</h2>
 
       {/* ✅ 自動で飛ばさない代わりに“状態表示＋手動ボタン” */}
@@ -81,9 +81,7 @@ export default function LoginPage() {
         <button
           className="btn"
           type="submit"
-          style={{ 
-            background: "#8ec6ff",
-          }}
+
         disabled={loading}
         >
         {loading ? "ログイン中..." : "ログイン"}

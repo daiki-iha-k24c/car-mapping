@@ -56,7 +56,7 @@ export default function SerialCollectionPage() {
   if (error) return <div style={{ padding: 16 }}>エラー: {error}</div>;
 
   return (
-    <div style={{ padding: 12 }}>
+    <div className="nc-collection" style={{ padding: 12 }}>
       <div className="header">
         <div>
           <h2 style={{ margin: "8px 0" }}>ナンバーコレクション</h2>

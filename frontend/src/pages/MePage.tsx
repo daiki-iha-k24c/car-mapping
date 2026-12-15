@@ -472,7 +472,7 @@ export default function MePage() {
               padding: 12,
               borderRadius: 12,
               border: "1px solid #ddd",
-              background: saving || !changed ? "#ddd" : "#8ec6ff",
+              background: saving || !changed ? "#788b84" : "var(--nc-accent)",
               color: "#fff",
               cursor: saving || !changed ? "not-allowed" : "pointer",
             }}
@@ -492,7 +492,7 @@ export default function MePage() {
               padding: 12,
               borderRadius: 12,
               border: "1px solid #ddd",
-              background: "#ff7f7f",
+              background: "#b24636",
               color: "#fff",
               cursor: "pointer",
             }}
