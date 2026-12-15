@@ -6,12 +6,11 @@ import { getMyTotalPointsCloud } from "../storage/platesCloud";
 
 
 type Props = {
-  mapAction: React.ReactNode;
   regions: Array<Region & { reading?: string }>; // 全地域（分母）
   refreshKey?: number; // ✅ 追加
 };
 
-export default function UserSummaryBar({ regions, refreshKey = 0, mapAction }: Props) {
+export default function UserSummaryBar({regions, refreshKey = 0  }: Props) {
   const { userId } = useUser();
 
   const totalRegions = regions.length;
@@ -121,7 +120,6 @@ export default function UserSummaryBar({ regions, refreshKey = 0, mapAction }: P
       <div className="nc-map-heading">
         <h2>全国マップ</h2>
         {ready && <span>残り {remaining} 地域</span>}
-        {mapAction}
       </div>
     </>
   );

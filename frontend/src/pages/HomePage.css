@@ -13,7 +13,7 @@
 .nc-home {
   --nc-safe-bottom: env(safe-area-inset-bottom, 0px);
   --nc-nav-height: calc(68px + var(--nc-safe-bottom));
-  --nc-map-size: clamp(272px, 100svh - 454px - var(--nc-safe-bottom), 408px);
+  --nc-map-size: clamp(272px, 100svh - 436px - var(--nc-safe-bottom), 408px);
   min-height: 100dvh;
   padding-bottom: var(--nc-nav-height);
 }
@@ -373,7 +373,7 @@ body[data-theme="night"] .app-root {
 
 @media (max-height: 730px) {
   .nc-home {
-    --nc-map-size: clamp(260px, 100svh - 414px - var(--nc-safe-bottom), 340px);
+    --nc-map-size: clamp(260px, 100svh - 398px - var(--nc-safe-bottom), 340px);
   }
   .nc-plate {
     min-height: 120px;
@@ -398,3 +398,62 @@ body[data-theme="night"] .app-root {
     margin-top: 12px;
   }
 }
+
+.map-step {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  height:44px;
+  font-size:14px;
+  color:var(--nc-accent);
+}
+.map-step button {
+  background:var(--nc-paper);
+  border:1px solid var(--nc-line);
+  border-radius:12px;
+  padding:0 10px;
+  min-height:44px;
+  color:inherit;
+  font-weight:700;
+  cursor:pointer;
+}
+.map-stage {
+  position:relative;
+  width:min(100%, max(300px, var(--nc-map-size)));
+  aspect-ratio:1;
+  margin:4px auto 0;
+  container-type:inline-size;
+}
+.map-stage .nc-map__graphic svg { width:100%; aspect-ratio:1; }
+.map-pin {
+  position:absolute;
+  transform:translate(-50%,-50%);
+  padding:0 5px;
+  min-width:44px;
+  height:44px;
+  background:none;
+  border:0;
+  font-size:clamp(12px, 4cqw, 16px);
+  font-weight:700;
+  color:var(--nc-ink);
+  cursor:pointer;
+  isolation:isolate;
+}
+.map-pin::before {
+  content:"";
+  position:absolute;
+  inset:9px 0;
+  background:rgba(255,254,249,.94);
+  border-radius:8px;
+  box-shadow:0 1px 4px #224b4340;
+  z-index:-1;
+}
+.map-pref {
+  height:clamp(30px,10cqw,44px);
+  min-width:clamp(32px,11cqw,46px);
+  font-size:clamp(11px,3.7cqw,16px);
+  padding:0 3px;
+}
+.map-pref::before { inset:4px 0; }
+.map-pin:active::before { background:#ffdda7; }
+.nc-map__graphic .prefecture[data-status] { stroke-width:1px; vector-effect:non-scaling-stroke; }

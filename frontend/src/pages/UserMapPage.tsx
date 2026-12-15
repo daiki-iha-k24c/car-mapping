@@ -155,7 +155,7 @@ export default function UserMapPage() {
                 </div>
             ) : (
                 <div className="stack" style={{ paddingTop: 8 }}>
-                    <JapanMap prefStatusMap={prefProgress} onPickPrefecture={() => { }} />
+                    <JapanMap prefStatusMap={prefProgress} />
                     <div style={{ fontSize: 12, opacity: 0.7, padding: "0 4px" }}>
                         ※ 現状は「表示のみ」です（フレンド/公開設定は次で追加）
                     </div>
