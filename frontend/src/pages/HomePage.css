@@ -1,3 +1,14 @@
+html,
+body {
+  overscroll-behavior-y: none;
+}
+
+/* Match the canvas to the page if Safari exposes it during a bounce. */
+body {
+  --nc-surface: #fff9eb;
+  background-color: var(--nc-surface);
+}
+
 .app-root {
   --nc-ink: #224b43;
   --nc-muted: #50645f;
@@ -7,7 +18,6 @@
   --nc-paper: #fffef9;
   --nc-line: #71948a;
   --nc-shadow: #dedaca;
-  --nc-surface: #fff9eb;
   --nc-safe-bottom: env(safe-area-inset-bottom, 0px);
   --nc-nav-height: calc(68px + var(--nc-safe-bottom));
 }
@@ -29,15 +39,15 @@
   pointer-events: none;
 }
 
-body[data-theme="morning"] .app-root {
+body[data-theme="morning"] {
   --nc-surface: #fffcf1;
 }
 
-body[data-theme="evening"] .app-root {
+body[data-theme="evening"] {
   --nc-surface: #fff0da;
 }
 
-body[data-theme="night"] .app-root {
+body[data-theme="night"] {
   --nc-surface: #fff8e9;
 }
 
