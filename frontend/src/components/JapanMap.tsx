@@ -31,6 +31,14 @@ const anchor = (x: number, y: number, [left, top, size]: readonly number[]) => (
   top: ((y - top) / size) * 100 + "%",
 });
 
+const modes = [
+  { id: "text", label: "文字" },
+  { id: "badge", label: "小札" },
+  { id: "guide", label: "引き出し" },
+  { id: "number", label: "番号" },
+] as const;
+type Mode = typeof modes[number]["id"];
+
 export default function JapanMap({
   prefStatusMap,
   onPickPrefecture,
@@ -38,7 +46,7 @@ export default function JapanMap({
   prefStatusMap: Record<string, { status: PrefStatus; done: number; total: number }>;
   onPickPrefecture?: (prefName: string) => void;
 }) {
-  const [showNames, setShowNames] = useState(false);
+  const [mode, setMode] = useState<Mode>("text");
   const [area, setArea] = useState<MapArea | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [svgText, setSvgText] = useState<string>("");
@@ -87,21 +95,26 @@ export default function JapanMap({
   }, [prefStatusMap, svgText, onPickPrefecture, area]);
 
   return (
-    <div className="nc-map">
+    <div className="nc-map" data-mode={area || !onPickPrefecture ? undefined : mode}>
       {onPickPrefecture && (
         <div className="map-step">
           <strong aria-live="polite">{area ? area.name + " · 都道府県を選択" : "地方をタップして拡大"}</strong>
-          {!area && (
-            <button type="button" aria-pressed={showNames} onClick={() => setShowNames(v => !v)}>
-              {showNames ? "地方名を隠す" : "地方名を表示"}
-            </button>
-          )}
+
           {area && <button type="button" onClick={() => setArea(null)}>← 全国に戻る</button>}
+        </div>
+      )}
+      {onPickPrefecture && !area && (
+        <div className="map-modes" role="group" aria-label="地方名の表示方法">
+          {modes.map(({ id, label }, i) => (
+            <button type="button" key={id} aria-pressed={mode === id} onClick={() => setMode(id)}>
+              {String.fromCharCode(65+i)} {label}
+            </button>
+          ))}
         </div>
       )}
       <div className="map-stage">
         <div className="nc-map__graphic" ref={containerRef} dangerouslySetInnerHTML={{ __html: svgText }} />
-        {onPickPrefecture && !area && showNames && (
+        {onPickPrefecture && !area && mode === "guide" && (
           <svg className="map-guides" viewBox="0 0 1000 1000" aria-hidden="true">
             {areas.map(({ name, outside, pin }) => (
               <g key={name}>
@@ -117,12 +130,26 @@ export default function JapanMap({
             onClick={() => onPickPrefecture(prefName(code))}>
             {code === 1 ? "北海道" : prefName(code).slice(0, -1)}
           </button>
-        )) : areas.map(item => (
-          <button type="button" key={item.name} className={showNames ? "map-pin" : "map-pin map-key-only"}
-            style={anchor(item.outside[0], item.outside[1], [0,0,1000])}
-            onClick={() => setArea(item)}>{item.name}</button>
-        )))}
+        )) : areas.map(({ name, pin, outside }, i) => {
+          const [x, y] = mode === "guide" ? outside : pin;
+          return (
+            <button type="button" key={name} className="map-pin area-pin"
+              aria-label={name} style={anchor(x, y, [0,0,1000])}
+              onClick={() => setArea(areas[i])}>
+              {mode === "number" ? i + 1 : name}
+            </button>
+          );
+        }))}
       </div>
+      {onPickPrefecture && !area && mode === "number" && (
+        <div className="map-index">
+          {areas.map((item, i) => (
+            <button key={item.name} type="button" onClick={() => setArea(item)}>
+              <b>{i+1}</b>{item.name}
+            </button>
+          ))}
+        </div>
+      )}
       <ul className="nc-map__legend" aria-label="収集状況の凡例">
         <li data-status="none">未登録</li>
         <li data-status="partial">収集中</li>
