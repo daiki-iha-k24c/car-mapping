@@ -8,11 +8,11 @@
   --nc-line: #71948a;
   --nc-shadow: #dedaca;
   --nc-surface: #fff9eb;
+  --nc-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --nc-nav-height: calc(68px + var(--nc-safe-bottom));
 }
 
 .nc-home {
-  --nc-safe-bottom: env(safe-area-inset-bottom, 0px);
-  --nc-nav-height: calc(68px + var(--nc-safe-bottom));
   --nc-map-size: clamp(272px, 100svh - 436px - var(--nc-safe-bottom), 408px);
   min-height: 100dvh;
   padding-bottom: var(--nc-nav-height);
@@ -180,7 +180,7 @@ body[data-theme="night"] .app-root {
   background: #0f5246;
 }
 
-.nc-home__nav {
+.nc-nav {
   position: fixed;
   z-index: 5;
   bottom: 0;
@@ -194,7 +194,8 @@ body[data-theme="night"] .app-root {
   border-top: 1px solid #224b4326;
 }
 
-.nc-home__nav a {
+.nc-nav a {
+  text-decoration: none;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -206,16 +207,16 @@ body[data-theme="night"] .app-root {
   font-weight: 600;
 }
 
-.nc-home__nav a[aria-current] {
+.nc-nav a[aria-current] {
   color: var(--nc-accent);
   font-weight: 800;
 }
 
-.nc-home__nav a[aria-current] svg {
+.nc-nav a[aria-current] svg {
   fill: #1769591a;
 }
 
-.nc-home__nav a:hover,
+.nc-nav a:hover,
 .nc-home__links a:hover {
   background: #1769590d;
 }
