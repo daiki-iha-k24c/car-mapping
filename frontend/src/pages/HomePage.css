@@ -458,78 +458,11 @@ body[data-theme="night"] .app-root {
 .map-pin:active::before { background:#ffdda7; }
 .nc-map__graphic .prefecture[data-status] { stroke-width:1px; vector-effect:non-scaling-stroke; }
 
-.map-guides {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  stroke: var(--nc-ink);
-  stroke-width: 3;
-  fill: var(--nc-paper);
-}
-
-.nc-map[data-mode] .area-borders { display: none; }
-.nc-map[data-mode] .map-step { height: 26px; }
-.map-modes, .map-index {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 4px;
-  margin: 6px 0;
-}
-.map-modes {
-  background: #eee9da;
-  border-radius: 13px;
-  padding: 3px;
-}
-.map-modes button, .map-index button {
-  border: none;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--nc-ink);
-  min-height: 42px;
-  font-size: 13px;
-  padding: 0;
-  font-weight: 700;
-  cursor: pointer;
-}
-.map-modes button[aria-pressed=true] {
-  background: var(--nc-accent);
-  color: white;
-}
-[data-mode=text] .area-pin {
+.area-pin {
   text-shadow: 0 0 3px white, 0 0 5px white;
   -webkit-text-stroke: 3px var(--nc-paper);
   paint-order: stroke fill;
   font-weight: 800;
 }
-[data-mode=text] .area-pin::before { display:none; }
-[data-mode=badge] .area-pin {
-  font-size: clamp(12px, 3.5cqw, 14px);
-  color: white;
-}
-[data-mode=badge] .area-pin::before {
-  background: #183d36eb;
-  border: 1px solid white;
-  inset: 10px 2px;
-  border-radius: 12px;
-}
-[data-mode=guide] .area-pin::before {
-  border: 1px solid var(--nc-line);
-  border-radius: 16px;
-}
-[data-mode=number] .area-pin { color: white; }
-[data-mode=number] .area-pin::before {
-  inset: 10px;
-  border-radius: 50%;
-  background: var(--nc-accent);
-  border: 1px solid white;
-}
-.map-index button {
-  background: var(--nc-paper);
-  border: 1px solid var(--nc-shadow);
-  min-height: 44px;
-}
-.map-index b { color: var(--nc-accent); margin-right: 4px; }
+.area-pin::before { display:none; }
 .area-pin:active { transform: translate(-50%, -50%) scale(.94); }
-@media (max-width: 370px) {
-  .map-modes button, .map-index button { font-size: 12px; }
-}
