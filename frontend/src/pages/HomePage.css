@@ -457,3 +457,20 @@ body[data-theme="night"] .app-root {
 .map-pref::before { inset:4px 0; }
 .map-pin:active::before { background:#ffdda7; }
 .nc-map__graphic .prefecture[data-status] { stroke-width:1px; vector-effect:non-scaling-stroke; }
+
+.map-guides {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  stroke: var(--nc-ink);
+  stroke-width: 3;
+  fill: var(--nc-paper);
+}
+.map-pin.map-key-only:not(:focus-visible) {
+  opacity: 0;
+  pointer-events: none;
+}
+.map-step button[aria-pressed="true"] {
+  background: var(--nc-accent);
+  color: white;
+}
