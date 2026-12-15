@@ -439,30 +439,18 @@ body[data-theme="night"] .app-root {
   cursor:pointer;
   isolation:isolate;
 }
-.map-pin::before {
-  content:"";
-  position:absolute;
-  inset:9px 0;
-  background:rgba(255,254,249,.94);
-  border-radius:8px;
-  box-shadow:0 1px 4px #224b4340;
-  z-index:-1;
-}
 .map-pref {
   height:clamp(30px,10cqw,44px);
   min-width:clamp(32px,11cqw,46px);
   font-size:clamp(11px,3.7cqw,16px);
   padding:0 3px;
 }
-.map-pref::before { inset:4px 0; }
-.map-pin:active::before { background:#ffdda7; }
 .nc-map__graphic .prefecture[data-status] { stroke-width:1px; vector-effect:non-scaling-stroke; }
 
-.area-pin {
+.map-pin {
   text-shadow: 0 0 3px white, 0 0 5px white;
   -webkit-text-stroke: 3px var(--nc-paper);
   paint-order: stroke fill;
   font-weight: 800;
 }
-.area-pin::before { display:none; }
-.area-pin:active { transform: translate(-50%, -50%) scale(.94); }
+.map-pin:active { transform: translate(-50%, -50%) scale(.94); }
