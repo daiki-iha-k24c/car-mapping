@@ -1,3 +1,4 @@
+import { readPlate } from "../lib/readPlate";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Region } from "../lib/region";
 import type { Plate, PlateColor } from "../storage/plates";
@@ -250,6 +251,54 @@ export default function PlateRegisterModal({
   // ✅ 画像
   const fileRef = useRef<HTMLInputElement | null>(null);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [scanning, setScanning] = useState(false);
+  const [scanMessage, setScanMessage] = useState("");
+  const scanId = useRef(0);
+  const manual = useRef(new Set<keyof FormState>());
+  function edit(fields: Partial<FormState>) {
+    for (const key of Object.keys(fields) as (keyof FormState)[]) manual.current.add(key);
+    setV(p => ({ ...p, ...fields }));
+  }
+
+  useEffect(() => () => { scanId.current++; }, [open]);
+
+  async function selectPhoto(file: File | null) {
+    const id = ++scanId.current;
+    const keep = new Set(manual.current);
+    setV(p => ({
+      ...p,
+      regionName: keep.has("regionName") ? p.regionName : "",
+      regionId: keep.has("regionName") ? p.regionId : "",
+      classNumber: keep.has("classNumber") ? p.classNumber : "",
+      kana: keep.has("kana") ? p.kana : "",
+      serialRaw: keep.has("serialRaw") ? p.serialRaw : "",
+      color: keep.has("color") ? p.color : "",
+    }));
+    setPhotoFile(file);
+    setScanning(!!file);
+    setScanMessage(file ? "写真を読み取っています…" : "");
+    if (!file) return;
+    const result = await readPlate(file, regions.map(r => r.name)).catch(() => null);
+    if (id !== scanId.current) return;
+    setScanning(false);
+    if (!result) {
+      setScanMessage("読み取れませんでした。別の写真を選ぶか、手入力してください。");
+      return;
+    }
+    const edited = new Set(manual.current);
+    const region = regions.find(r => r.name === result.regionName);
+    setV(p => ({
+      ...p,
+      regionName: edited.has("regionName") ? p.regionName : result.regionName,
+      regionId: edited.has("regionName") ? p.regionId : region?.id ?? "",
+      classNumber: edited.has("classNumber") ? p.classNumber : result.classNumber,
+      kana: edited.has("kana") ? p.kana : result.kana,
+      color: edited.has("color") ? p.color : result.color,
+      serialRaw: edited.has("serialRaw") ? p.serialRaw : result.serialRaw,
+    }));
+    setScanMessage("読み取れた項目を空欄に入力しました。内容を確認・修正してから登録してください。");
+  }
+
   const [photoPreview, setPhotoPreview] = useState<string>("");
 
   useEffect(() => {
@@ -278,7 +327,7 @@ export default function PlateRegisterModal({
   const serial = useMemo(() => serialPreviewRightDots(v.serialRaw), [v.serialRaw]);
 
   // ✅ 画像必須・ログイン必須もここに含めるとUX良い
-  const canSubmit =
+  const canSubmit = !scanning &&
     !!userId &&
     isRegionValid &&
     !!regionMatch?.id &&
@@ -313,11 +362,12 @@ export default function PlateRegisterModal({
   }, [regions]);
 
   const closeAll = () => {
+    manual.current.clear();
+    selectPhoto(null);
     setV(initialState());
     setSaving(false);
     setTried(false);
     setDupMsg("");
-    setPhotoFile(null);
     setPhotoPreview("");
     setDoneOpen(false);
     setDoneResult(null);
@@ -551,6 +601,98 @@ export default function PlateRegisterModal({
           )}
         </div>
 
+        <div style={{ marginBlock: 16 }}>
+          <div style={{ fontSize: 14, color: "var(--nc-ink)", marginBottom: 8 }}>画像（必須）</div>
+
+          <input
+            ref={fileRef}
+            type="file"
+            disabled={saving}
+            accept="image/*"
+            style={{ display: "none" }}
+            onChange={(e) => {
+              const f = e.target.files?.[0] ?? null;
+              if (f) selectPhoto(f);
+              e.target.value = "";
+              setDupMsg("");
+            }}
+          />
+
+          <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+            <button
+              type="button"
+              onClick={() => fileRef.current?.click()}
+              style={{
+                height: 44,
+                padding: "0 14px",
+                borderRadius: 12,
+                border: "2px solid var(--nc-shadow)",
+                background: "var(--nc-paper)",
+                fontWeight: 900,
+                cursor: "pointer",
+              }}
+            >
+              📷 写真から自動入力
+            </button>
+
+            {photoFile && (
+              <button
+                type="button"
+                onClick={() => {
+                  selectPhoto(null);
+                  // input の同一ファイル再選択対策
+                  if (fileRef.current) fileRef.current.value = "";
+                }}
+                style={{
+                  height: 44,
+                  padding: "0 12px",
+                  borderRadius: 12,
+                  border: "2px solid #fee2e2",
+                  background: "#fff5f5",
+                  color: "#b91c1c",
+                  fontWeight: 900,
+                  cursor: "pointer",
+                }}
+                aria-label="画像を外す"
+                title="画像を外す"
+              >
+                ✕
+              </button>
+            )}
+          </div>
+
+          {photoPreview && (
+            <div
+              style={{
+                marginTop: 10,
+                borderRadius: 14,
+                border: "2px solid var(--nc-shadow)",
+                overflow: "hidden",
+                background: "var(--nc-paper)",
+              }}
+            >
+              <img
+                src={photoPreview}
+                alt="選択画像プレビュー"
+                style={{ width: "100%", height: 140, objectFit: "contain", display: "block" }}
+              />
+            </div>
+          )}
+
+          {!photoFile && (
+            <div style={{ marginTop: 8, fontSize: 12, color: "#6b7280" }}>
+              正面から撮った白・黄のプレートに対応。写真は登録時に保存されます。
+            </div>
+          )}
+          {tried && !photoFile && (
+            <div style={{ marginTop: 8, fontSize: 12, color: "#b45309" }}>
+              画像は必須です。プレート写真を選択してください。
+            </div>
+          )}
+
+          <div role="status" style={{ fontSize: 13, color: "var(--nc-ink)", marginTop: 8 }}>{scanMessage}</div>
+        </div>
+
         {/* 入力欄：2カラム */}
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
           <Field label="地域">
@@ -559,11 +701,7 @@ export default function PlateRegisterModal({
               onChange={(e) => {
                 const next = e.target.value;
                 const match = regions.find((r) => r.name === next.trim());
-                setV((p) => ({
-                  ...p,
-                  regionName: next,
-                  regionId: match?.id ?? "",
-                }));
+                edit({ regionName: next, regionId: match?.id ?? "" });
                 setDupMsg("");
               }}
               placeholder="（例）品川"
@@ -595,7 +733,7 @@ export default function PlateRegisterModal({
               value={v.classNumber}
               onChange={(e) => {
                 const next = classNumberNormalize(e.target.value);
-                setV((p) => ({ ...p, classNumber: next }));
+                edit({ classNumber: next });
               }}
               type="text"
               inputMode="text"
@@ -617,7 +755,7 @@ export default function PlateRegisterModal({
           <Field label="ひらがな">
             <input
               value={v.kana}
-              onChange={(e) => setV((p) => ({ ...p, kana: e.target.value }))}
+              onChange={(e) => edit({ kana: e.target.value })}
               placeholder="（例）あ"
               style={{
                 width: "100%",
@@ -654,7 +792,7 @@ export default function PlateRegisterModal({
           <Field label="色">
             <Select
               value={v.color}
-              onChange={(x) => setV((p) => ({ ...p, color: x as PlateColor }))}
+              onChange={(x) => edit({ color: x as PlateColor })}
               placeholder="選択"
               options={COLORS.map((c) => ({ value: c.value, label: c.label }))}
             />
@@ -669,7 +807,7 @@ export default function PlateRegisterModal({
             value={v.serialRaw}
             onChange={(e) => {
               const d = digitsOnly4(e.target.value);
-              setV((p) => ({ ...p, serialRaw: d }));
+              edit({ serialRaw: d });
             }}
             type="tel"
             inputMode="numeric"
@@ -694,94 +832,7 @@ export default function PlateRegisterModal({
 
         {dupMsg && <div style={{ marginTop: 12, fontSize: 13, color: "#b45309" }}>{dupMsg}</div>}
 
-        {/* ✅ 追加：画像選択（登録ボタンの前） */}
-        <div style={{ marginTop: 16 }}>
-          <div style={{ fontSize: 14, color: "var(--nc-ink)", marginBottom: 8 }}>画像（必須）</div>
-
-          <input
-            ref={fileRef}
-            type="file"
-            accept="image/*"
-            style={{ display: "none" }}
-            onChange={(e) => {
-              const f = e.target.files?.[0] ?? null;
-              setPhotoFile(f);
-              setDupMsg("");
-            }}
-          />
-
-          <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-            <button
-              type="button"
-              onClick={() => fileRef.current?.click()}
-              style={{
-                height: 44,
-                padding: "0 14px",
-                borderRadius: 12,
-                border: "2px solid var(--nc-shadow)",
-                background: "var(--nc-paper)",
-                fontWeight: 900,
-                cursor: "pointer",
-              }}
-            >
-              📷 画像を選択
-            </button>
-
-            {photoFile && (
-              <button
-                type="button"
-                onClick={() => {
-                  setPhotoFile(null);
-                  // input の同一ファイル再選択対策
-                  if (fileRef.current) fileRef.current.value = "";
-                }}
-                style={{
-                  height: 44,
-                  padding: "0 12px",
-                  borderRadius: 12,
-                  border: "2px solid #fee2e2",
-                  background: "#fff5f5",
-                  color: "#b91c1c",
-                  fontWeight: 900,
-                  cursor: "pointer",
-                }}
-                aria-label="画像を外す"
-                title="画像を外す"
-              >
-                ✕
-              </button>
-            )}
-          </div>
-
-          {photoPreview && (
-            <div
-              style={{
-                marginTop: 10,
-                borderRadius: 14,
-                border: "2px solid var(--nc-shadow)",
-                overflow: "hidden",
-                background: "var(--nc-paper)",
-              }}
-            >
-              <img
-                src={photoPreview}
-                alt="選択画像プレビュー"
-                style={{ width: "100%", height: 140, objectFit: "cover", display: "block" }}
-              />
-            </div>
-          )}
-
-          {!photoFile && (
-            <div style={{ marginTop: 8, fontSize: 12, color: "#6b7280" }}>
-              ※後から見返す用に、ナンバープレート写真を保存できます
-            </div>
-          )}
-          {tried && !photoFile && (
-            <div style={{ marginTop: 8, fontSize: 12, color: "#b45309" }}>
-              画像は必須です。プレート写真を選択してください。
-            </div>
-          )}
-
+        <div>
           <label style={{ display: "block", marginTop: 12 }}>
             <div style={{ fontSize: 12, opacity: 0.8, marginBottom: 6 }}>撮影日</div>
             <input
