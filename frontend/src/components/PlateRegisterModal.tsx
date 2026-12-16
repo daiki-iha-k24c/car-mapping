@@ -8,7 +8,6 @@ import { normalizeSerial4 } from "../lib/serial4";
 import { supabase } from "../lib/supabaseClient";
 // PlateRegisterModal.tsx
 import { RegisterResultPopup } from "../components/RegisterResultPopup";
-import type { RegisterResult } from "../storage/platesCloud"; // ✅ こっちから
 
 export type PlateRegisterModalProps = {
   open: boolean;
@@ -245,8 +244,7 @@ export default function PlateRegisterModal({
   // const [okMsg, setOkMsg] = useState<string>("");
   const [tried, setTried] = useState(false);
 
-  const [doneOpen, setDoneOpen] = useState(false);
-  const [doneResult, setDoneResult] = useState<RegisterResult | null>(null);
+  const [doneResult, setDoneResult] = useState<{name: string; svg: string} | null>(null);
 
   // ✅ 画像
   const fileRef = useRef<HTMLInputElement | null>(null);
@@ -369,7 +367,6 @@ export default function PlateRegisterModal({
     setTried(false);
     setDupMsg("");
     setPhotoPreview("");
-    setDoneOpen(false);
     setDoneResult(null);
     onClose();
   };
@@ -478,10 +475,9 @@ export default function PlateRegisterModal({
       photo_url: photoUrl,
     };
 
-    const result = await addPlateCloudWithResult(userId, plateFixed);
+    await addPlateCloudWithResult(userId, plateFixed);
 
-    setDoneResult(result);
-    setDoneOpen(true);
+    setDoneResult({ name: plateFixed.regionName, svg });
 
     onRegistered(regionMatch!.name);
   } catch (e: any) {
@@ -878,15 +874,7 @@ export default function PlateRegisterModal({
           </button>
         </div>
       </div>
-      <RegisterResultPopup
-        open={doneOpen}
-        result={doneResult}
-        onClose={() => {
-          setDoneOpen(false);
-          // ✅ OK押したら登録モーダルも閉じるならここで closeAll()
-          closeAll();
-        }}
-      />
+      {doneResult && <RegisterResultPopup {...doneResult} onClose={closeAll} />}
     </div>
 
   );
