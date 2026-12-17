@@ -26,13 +26,23 @@ const { chromium } = require("playwright-core");
     });
     await page.goto(server.resolvedUrls.local[0]);
     const src = require("child_process").execSync(
-      "git show a97bb18:frontend/src/lib/readPlate.ts",
+      "git show 2a6b3a2:frontend/src/lib/readPlate.ts",
       { encoding: "utf8" },
     );
     const js = require("typescript").transpile(src, { target: 8, module: 99 });
     await page.evaluate(async (js) => {
       const prev = await import(
-        URL.createObjectURL(new Blob([js], { type: "text/javascript" }))
+        URL.createObjectURL(
+          new Blob(
+            [
+              js.replaceAll(
+                "./plateClassifier.ts",
+                location.origin + "/src/lib/plateClassifier.ts",
+              ),
+            ],
+            { type: "text/javascript" },
+          ),
+        )
       );
       const now = await import("/src/lib/readPlate.ts");
       const names = (await import("/src/lib/regionIndex.ts")).regions.map(

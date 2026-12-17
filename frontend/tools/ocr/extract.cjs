@@ -10,7 +10,8 @@ const names = require("../../src/data/plateRegions.ts").PLATE_REGIONS.map(
 );
 const dir = process.argv[2];
 async function extract() {
-  const rows = [];
+  const rows = [],
+    kanaRows = [];
   for (const filename of fs
     .readdirSync(dir)
     .filter((f) => /^\d+\.jpg$/.test(f))) {
@@ -23,13 +24,28 @@ async function extract() {
     const c = createCanvas(im.width, im.height);
     c.getContext("2d").drawImage(im, 0, 0);
     const v = recognize(c, names);
+    const serial = number.replace(/^0+(?=.)/, "");
+    // Filter by independent fields, never by the kana prediction itself.
+    if (
+      v &&
+      v.color === color &&
+      [
+        v.regionName === region,
+        v.classNumber === code,
+        v.serialRaw === serial,
+      ].filter(Boolean).length >= 2
+    ) {
+      const masks = v.kanaSamples
+        .filter(Boolean)
+        .map((sample) => Array.from(sample));
+      if (masks.length) kanaRows.push([kana, masks]);
+    }
     if (
       !v ||
       v.color !== color ||
       !(v.regionName === region || v.kana === kana || v.classNumber === code)
     )
       continue;
-    const serial = number.replace(/^0+(?=.)/, "");
     const add = (chars, vectors) => {
       if (chars.length !== vectors.length) return;
       vectors.forEach((vec, i) => {
@@ -40,6 +56,8 @@ async function extract() {
     add(serial, v.vectors.slice(0, -3));
     add(code, v.vectors.slice(-3));
   }
+  console.log("kana samples", kanaRows.length);
+  fs.writeFileSync(path.join(dir, "kana.json"), JSON.stringify(kanaRows));
   console.log("digit samples", rows.length);
   fs.writeFileSync(path.join(dir, "digits.json"), JSON.stringify(rows));
 }

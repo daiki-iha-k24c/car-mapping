@@ -1,3 +1,4 @@
+import { classifyKana } from "./kanaClassifier.ts";
 import { predictDigits } from "./plateClassifier.ts";
 // Front-facing plates. Locate the baseline using connected digit strokes.
 type Box = { x: number; y: number; w: number; h: number };
@@ -546,15 +547,28 @@ function scan(
     (ranked[1]?.[1] ?? 1) - ranked[0][1] > 0.009
       ? ranked[0][0]
       : "";
-  const kana = read(
-    large ? crop(-3.02, 0.22, 0.48, 0.48) : crop(-3.36, 0.18, 0.65, 0.66),
-    "あいうえおかきくけこさすせそたてとなにぬねのはひふへほまみむめもやゆよらりるれろわ",
-    Math.abs(slope) > 0.07
-      ? large
-        ? patch(-3.02, 0.22, 0.48, 0.48)
-        : patch(-3.36, 0.18, 0.65, 0.66)
-      : null,
-  );
+  // Vote over several nearby crops to tolerate perspective and slight offset.
+  const variants = [
+    [0, 0, 1],
+    [-0.08, 0, 1],
+    [0.08, 0, 1],
+    [0, -0.06, 1],
+    [0, 0.06, 1],
+    [0, 0, 0.86],
+    [0, 0, 1.12],
+  ];
+  const masks = variants.map(([dx, dy, scale]) => {
+    const w = (large ? 0.48 : 0.65) * scale,
+      h = (large ? 0.48 : 0.66) * scale;
+    return patch(
+      (large ? -2.78 : -3.035) + dx - w / 2,
+      (large ? 0.46 : 0.51) + dy - h / 2,
+      w,
+      h,
+    );
+  });
+  const prediction = classifyKana(masks);
+  const kana = prediction.confidence >= 0.5 ? prediction.symbol : "";
   // Compare the blue channel with red and green in the bright parts of the serial.
   // These are the background on white/yellow plates and the strokes on green/black.
   let yellow = 0,
@@ -586,6 +600,7 @@ function scan(
       (region ? 2 : 0) +
       (serial.every(Boolean) ? 2 : 0) +
       (code.every(Boolean) ? 1 : 0),
+    kanaSamples: masks,
     regionName: region,
     classNumber: code.every(Boolean) ? code.join("") : "",
     kana,
@@ -651,7 +666,10 @@ export async function readPlate(file: File, names: string[], user?: string) {
     canvas
       .getContext("2d")!
       .drawImage(image, 0, 0, canvas.width, canvas.height);
-    return recognize(canvas, names, user);
+    const detected = recognize(canvas, names, user);
+    if (!detected) return null;
+    const { kanaSamples, ...fields } = detected;
+    return fields;
   } finally {
     URL.revokeObjectURL(url);
   }
