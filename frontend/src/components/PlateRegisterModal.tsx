@@ -677,7 +677,7 @@ export default function PlateRegisterModal({
 
           {!photoFile && (
             <div style={{ marginTop: 8, fontSize: 12, color: "#6b7280" }}>
-              正面から撮った白・黄のプレートに対応。写真は登録時に保存されます。
+              正面から撮った白・黄・緑・黒のプレートに対応。写真は登録時に保存されます。
             </div>
           )}
           {tried && !photoFile && (
