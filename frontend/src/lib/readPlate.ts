@@ -1,3 +1,4 @@
+import { predictDigits } from "./plateClassifier.ts";
 // Front-facing plates. Locate the baseline using connected digit strokes.
 type Box = { x: number; y: number; w: number; h: number };
 function components(mask: Uint8Array, width: number, queue: Int32Array) {
@@ -99,9 +100,141 @@ function localInk(
   return mask;
 }
 
-export function recognize(canvas: HTMLCanvasElement, names: string[]) {
-  const { width, height } = canvas;
-  const { gray, data } = pixels(canvas);
+// Fallback for oblique photos: search the plate background at reduced resolution.
+type Point = { x: number; y: number };
+type Frame = { corners: Point[]; score: number };
+const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
+function findFrames(gray: Uint8Array, width: number, height: number) {
+  const stride = Math.ceil(Math.max(width, height) / 480),
+    w = Math.floor(width / stride),
+    h = Math.floor(height / stride);
+  const queue = new Int32Array(w * h),
+    mask = new Uint8Array(w * h),
+    frames: Frame[] = [];
+  for (const threshold of [175, 110, 65]) {
+    for (let i = 0; i < mask.length; i++) {
+      const v = gray[stride * ((i % w) + Math.floor(i / w) * width)];
+      mask[i] = +(threshold === 65 ? v < threshold : v > threshold);
+    }
+    for (let i = 0; i < mask.length; i++) {
+      if (!mask[i]) continue;
+      queue[0] = i;
+      mask[i] = 0;
+      let n = 1;
+      for (let j = 0; j < n; j++) {
+        const k = queue[j];
+        for (const q of [k - w, k + w, k - 1, k + 1]) {
+          if (!mask[q] || Math.abs((q % w) - (k % w)) > 1) continue;
+          mask[q] = 0;
+          queue[n++] = q;
+        }
+      }
+      if (n < 240 || n > w * h * 0.7) continue;
+      // Find the four extremal points along diagonal axes.
+      const extremes = [-Infinity, -Infinity, -Infinity, -Infinity],
+        corners: Point[] = [];
+      for (let j = 0; j < n; j++) {
+        const x = queue[j] % w,
+          y = Math.floor(queue[j] / w);
+        const dots = [-x - y, x - y, x + y, y - x];
+        for (let d = 0; d < 4; d++)
+          if (dots[d] > extremes[d]) {
+            extremes[d] = dots[d];
+            corners[d] = { x: x * stride, y: y * stride };
+          }
+      }
+      const [a, b, c, d] = corners;
+      const top = distance(a, b),
+        bottom = distance(d, c),
+        left = distance(a, d),
+        right = distance(b, c);
+      const ratio = (top + bottom) / (left + right),
+        fill = (n * stride * stride * 4) / ((top + bottom) * (left + right));
+      if (
+        top < 48 ||
+        left < 22 ||
+        ratio < 1.25 ||
+        ratio > 3.1 ||
+        fill < 0.42 ||
+        fill > 0.96 ||
+        Math.abs(a.y - b.y) > top * 0.68 ||
+        Math.abs(1 - top / bottom) > 0.36 ||
+        Math.abs(1 - left / right) > 0.4
+      )
+        continue;
+      frames.push({
+        corners,
+        score:
+          Math.abs(ratio - 2) +
+          Math.abs(fill - 0.7) +
+          Math.abs(top / bottom - 1) +
+          Math.abs(left / right - 1),
+      });
+    }
+  }
+  return frames.sort((a, b) => a.score - b.score).slice(0, 5);
+}
+
+function rectify(
+  data: Uint8ClampedArray,
+  width: number,
+  height: number,
+  frame: Frame,
+) {
+  const [a, b, c, d] = frame.corners;
+  const canvas = document.createElement("canvas");
+  canvas.width = 420;
+  canvas.height = 210;
+  const ctx = canvas.getContext("2d")!,
+    out = ctx.createImageData(420, 210);
+  for (let y = 0; y < 210; y++) {
+    const t = y / 209;
+    const x0 = a.x * (1 - t) + d.x * t,
+      x1 = b.x * (1 - t) + c.x * t;
+    const y0 = a.y * (1 - t) + d.y * t,
+      y1 = b.y * (1 - t) + c.y * t;
+    for (let x = 0; x < 420; x++) {
+      const u = x / 419;
+      const px = Math.min(width - 1, Math.round(x0 * (1 - u) + x1 * u)),
+        py = Math.min(height - 1, Math.round(y0 * (1 - u) + y1 * u));
+      const src = 4 * (py * width + px),
+        dest = 4 * (420 * y + x);
+      out.data[dest] = data[src];
+      out.data[dest + 1] = data[src + 1];
+      out.data[dest + 2] = data[src + 2];
+      out.data[dest + 3] = 255;
+    }
+  }
+  ctx.putImageData(out, 0, 0);
+  return canvas;
+}
+
+export function recognize(
+  canvas: HTMLCanvasElement,
+  names: string[],
+  user?: string,
+) {
+  const raw = pixels(canvas);
+  const direct = detect(raw, canvas.width, canvas.height, names, user);
+  if (direct?.regionName && direct.serialRaw && direct.classNumber)
+    return direct;
+  for (const frame of findFrames(raw.gray, canvas.width, canvas.height)) {
+    const cropped = rectify(raw.data, canvas.width, canvas.height, frame);
+    const candidate = detect(pixels(cropped), 420, 210, names, user);
+    if (candidate?.regionName && candidate.serialRaw && candidate.classNumber)
+      return candidate;
+  }
+  return direct;
+}
+
+function detect(
+  raw: ReturnType<typeof pixels>,
+  width: number,
+  height: number,
+  names: string[],
+  user?: string,
+) {
+  const { gray, data } = raw;
   let best: ReturnType<typeof scan> = null;
   const queue = new Int32Array(gray.length);
   for (const mode of ["dark", "local", "bright", "dim", "reverse"] as const) {
@@ -120,6 +253,13 @@ export function recognize(canvas: HTMLCanvasElement, names: string[]) {
   }
   if (!best) return null;
   const { quality, ...fields } = best;
+  const serial = fields.vectors.slice(0, -3);
+  fields.serialRaw = predictDigits(serial, fields.serialRaw, user);
+  fields.classNumber = predictDigits(
+    fields.vectors.slice(-3),
+    fields.classNumber,
+    user,
+  );
   return fields;
 }
 
@@ -242,14 +382,18 @@ function scan(
       h: Math.round(h * sy),
     };
   };
+  const vectors: number[][] = [];
   const read = (box: Box, charset: string, aligned?: Float32Array | null) => {
+    const sample = aligned ?? feature(gray, width, box);
+    if (charset === "0123456789") {
+      vectors.push(sample ? digitVector(sample, box.w / box.h) : []);
+    }
     if (
       charset === "0123456789" &&
       (box.w / box.h < 0.28 ||
         (aligned && box.w / box.h - Math.abs(slope) < 0.26))
     )
       return "1";
-    const sample = aligned ?? feature(gray, width, box);
     if (!sample) return "";
     // Plate 6 and 9 have an open diagonal stroke instead of a rounded cap.
     if (charset === "0123456789") {
@@ -387,6 +531,7 @@ function scan(
       : "white";
   if (!region && (!code.every(Boolean) || !serial.every(Boolean))) return null;
   return {
+    vectors,
     quality:
       rank +
       (region ? 2 : 0) +
@@ -441,7 +586,7 @@ function template(char: string) {
   return f;
 }
 
-export async function readPlate(file: File, names: string[]) {
+export async function readPlate(file: File, names: string[], user?: string) {
   const url = URL.createObjectURL(file);
   try {
     const image = new Image();
@@ -457,8 +602,18 @@ export async function readPlate(file: File, names: string[]) {
     canvas
       .getContext("2d")!
       .drawImage(image, 0, 0, canvas.width, canvas.height);
-    return recognize(canvas, names);
+    return recognize(canvas, names, user);
   } finally {
     URL.revokeObjectURL(url);
   }
 }
+
+// Downsample the normalized 16x16 ink mask; retain aspect ratio for narrow ones.
+function digitVector(mask: Float32Array, ratio: number) {
+  const v = new Array<number>(64).fill(0);
+  for (let i = 0; i < 256; i++)
+    v[(i >> 5) * 8 + ((i % 16) >> 1)] += mask[i] / 4;
+  return v.concat(Math.min(1, ratio));
+}
+
+export { learnDigits } from "./plateClassifier.ts";

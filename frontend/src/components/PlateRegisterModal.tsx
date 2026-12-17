@@ -1,4 +1,4 @@
-import { readPlate } from "../lib/readPlate";
+import { hasLearning, resetDigits } from "../lib/plateLearning";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Region } from "../lib/region";
 import type { Plate, PlateColor } from "../storage/plates";
@@ -251,6 +251,15 @@ export default function PlateRegisterModal({
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [scanning, setScanning] = useState(false);
   const [scanMessage, setScanMessage] = useState("");
+  const [source, setSource] = useState<{ serial: string; learn: (value: string) => void } | null>(null);
+  const [allowLearning, setAllowLearning] = useState(false);
+  const [hasLocalModel, setHasLocalModel] = useState(false);
+  useEffect(() => {
+    setHasLocalModel(!!userId && hasLearning(userId));
+    setAllowLearning(false);
+    setSource(null);
+  }, [userId]);
+  const canLearn = !!source && source.serial.length === v.serialRaw.length && source.serial !== v.serialRaw;
   const scanId = useRef(0);
   const manual = useRef(new Set<keyof FormState>());
   function edit(fields: Partial<FormState>) {
@@ -262,6 +271,8 @@ export default function PlateRegisterModal({
 
   async function selectPhoto(file: File | null) {
     const id = ++scanId.current;
+    setSource(null);
+    setAllowLearning(false);
     const keep = new Set(manual.current);
     setV(p => ({
       ...p,
@@ -276,7 +287,9 @@ export default function PlateRegisterModal({
     setScanning(!!file);
     setScanMessage(file ? "写真を読み取っています…" : "");
     if (!file) return;
-    const result = await readPlate(file, regions.map(r => r.name)).catch(() => null);
+    const reader = await import("../lib/readPlate").catch(() => null);
+    if (id !== scanId.current) return;
+    const result = await reader?.readPlate(file, regions.map(r => r.name), userId ?? undefined).catch(() => null);
     if (id !== scanId.current) return;
     setScanning(false);
     if (!result) {
@@ -284,6 +297,12 @@ export default function PlateRegisterModal({
       return;
     }
     const edited = new Set(manual.current);
+    if (reader && userId && result.serialRaw && !edited.has("serialRaw")) {
+      setSource({
+        serial: result.serialRaw,
+        learn: value => reader.learnDigits(userId, result.vectors.slice(0, -3), result.serialRaw, value),
+      });
+    }
     const region = regions.find(r => r.name === result.regionName);
     setV(p => ({
       ...p,
@@ -477,6 +496,10 @@ export default function PlateRegisterModal({
 
     await addPlateCloudWithResult(userId, plateFixed);
 
+    if (allowLearning && canLearn && source) {
+      source.learn(v.serialRaw);
+      setHasLocalModel(hasLearning(userId));
+    }
     setDoneResult({ name: plateFixed.regionName, svg });
 
     onRegistered(regionMatch!.name);
@@ -825,6 +848,26 @@ export default function PlateRegisterModal({
             表示: <b>{serial}</b>（右詰めで自動表示）
           </div>
         </div>
+
+        {canLearn && (
+          <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, marginTop: 12 }}>
+            <input type="checkbox" checked={allowLearning} disabled={saving}
+              onChange={e => setAllowLearning(e.target.checked)} />
+            登録後、この端末で今回の番号の修正を学習する
+          </label>
+        )}
+        {hasLocalModel && userId && (
+          <button type="button" disabled={saving || scanning}
+            style={{ marginTop: 12, color: "var(--nc-accent)", background: "none", border: 0, textDecoration: "underline", fontSize: 12 }}
+            onClick={() => {
+              if (!window.confirm("この端末の数字の学習結果を削除しますか？ 登録済みの写真と記録は残ります。")) return;
+              resetDigits(userId);
+              setHasLocalModel(hasLearning(userId));
+              setAllowLearning(false);
+            }}>
+            この端末の学習結果をリセット
+          </button>
+        )}
 
         {dupMsg && <div style={{ marginTop: 12, fontSize: 13, color: "#b45309" }}>{dupMsg}</div>}
 
