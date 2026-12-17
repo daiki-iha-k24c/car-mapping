@@ -1,7 +1,6 @@
 // Front-facing plates. Locate the baseline using connected digit strokes.
 type Box = { x: number; y: number; w: number; h: number };
-function components(mask: Uint8Array, width: number) {
-  const queue = new Int32Array(mask.length);
+function components(mask: Uint8Array, width: number, queue: Int32Array) {
   const boxes: Box[] = [];
   for (let i = 0; i < mask.length; i++) {
     if (!mask[i]) continue;
@@ -18,18 +17,29 @@ function components(mask: Uint8Array, width: number) {
       left = Math.min(left, x);
       right = Math.max(right, x);
       bottom = Math.max(bottom, Math.floor(p / width));
-      for (const k of [p - width, p + width, p - 1, p + 1]) {
-        if (!mask[k]) continue;
-        mask[k] = 0;
-        queue[count++] = k;
+      if (mask[p - width]) {
+        mask[p - width] = 0;
+        queue[count++] = p - width;
+      }
+      if (mask[p + width]) {
+        mask[p + width] = 0;
+        queue[count++] = p + width;
+      }
+      if (x > 0 && mask[p - 1]) {
+        mask[p - 1] = 0;
+        queue[count++] = p - 1;
+      }
+      if (x + 1 < width && mask[p + 1]) {
+        mask[p + 1] = 0;
+        queue[count++] = p + 1;
       }
     }
     const w = right - left + 1,
       h = bottom - top + 1;
     if (
-      h >= 22 &&
-      w / h > 0.16 &&
-      w / h < 0.76 &&
+      h >= 13 &&
+      w / h > 0.105 &&
+      w / h < 0.95 &&
       count > w * h * 0.2 &&
       (w / h < 0.28 || count < w * h * 0.93)
     )
@@ -52,23 +62,65 @@ function pixels(canvas: HTMLCanvasElement) {
   return { gray, data };
 }
 
+// Use the local background to separate ink under shadows and uneven lighting.
+function localInk(
+  gray: Uint8Array,
+  width: number,
+  height: number,
+  lightInk: boolean,
+) {
+  const stride = width + 1,
+    sums = new Uint32Array(stride * (height + 1));
+  for (let y = 0; y < height; y++) {
+    let sum = 0;
+    for (let x = 0; x < width; x++) {
+      sum += gray[y * width + x];
+      sums[(y + 1) * stride + x + 1] = sums[y * stride + x + 1] + sum;
+    }
+  }
+  const mask = new Uint8Array(gray.length);
+  const radius = Math.max(12, Math.round(Math.max(width, height) / 35));
+  for (let y = 0; y < height; y++) {
+    const a = Math.max(0, y - radius),
+      b = Math.min(height, y + radius + 1);
+    for (let x = 0; x < width; x++) {
+      const l = Math.max(0, x - radius),
+        r = Math.min(width, x + radius + 1);
+      const mean =
+        (sums[b * stride + r] -
+          sums[a * stride + r] -
+          sums[b * stride + l] +
+          sums[a * stride + l]) /
+        ((b - a) * (r - l));
+      const delta = gray[y * width + x] - mean;
+      mask[y * width + x] = (lightInk ? delta : -delta) > 14 ? 0 : 255;
+    }
+  }
+  return mask;
+}
+
 export function recognize(canvas: HTMLCanvasElement, names: string[]) {
   const { width, height } = canvas;
   const { gray, data } = pixels(canvas);
-  let partial: ReturnType<typeof scan> = null;
-  // Invert bright strokes on dark plates. Try high contrast first, then dimmer lettering.
-  for (const threshold of [0, -125, 210, 155]) {
-    const ink =
-      threshold > 0
-        ? gray.map((v) => (v >= threshold ? 0 : 255))
-        : threshold < 0
-          ? gray.map((v) => (v < -threshold ? 0 : 255))
-          : gray;
-    const result = scan(ink, data, width, height, names, threshold > 0);
-    if (result?.serialRaw) return result;
-    partial ??= result;
+  let best: ReturnType<typeof scan> = null;
+  const queue = new Int32Array(gray.length);
+  for (const mode of ["dark", "local", "bright", "dim", "reverse"] as const) {
+    const light = mode === "bright" || mode === "reverse";
+    let ink = gray;
+    if (mode === "local" || mode === "reverse")
+      ink = localInk(gray, width, height, light);
+    if (mode === "bright" || mode === "dim") {
+      ink = new Uint8Array(gray.length);
+      for (let i = 0; i < gray.length; i++)
+        ink[i] = (light ? gray[i] >= 210 : gray[i] < 125) ? 0 : 255;
+    }
+    const result = scan(ink, data, width, height, names, light, queue);
+    if (result && (!best || result.quality > best.quality)) best = result;
+    if (best && best.quality >= 12) break;
   }
-  return partial;
+  if (!best) return null;
+  const { quality, ...fields } = best;
+  return fields;
 }
 
 function scan(
@@ -78,133 +130,274 @@ function scan(
   height: number,
   names: string[],
   lightInk: boolean,
+  queue: Int32Array,
 ) {
-  const boxes = components(
-    gray.map((v) => +(v < 142)),
-    width,
-  );
-  const row = (b: Box, offsets: number[], y: number, h: number) =>
-    offsets.map((dx) =>
-      boxes.find(
-        (q) =>
-          Math.abs(q.h / b.h - h) < h * 0.14 &&
-          Math.abs((q.y - b.y) / b.h - y) < 0.09 &&
-          Math.abs((q.x + q.w / 2 - b.x - b.w / 2) / b.h - dx) < 0.115,
-      ),
+  const mask = new Uint8Array(gray.length);
+  for (let i = 0; i < gray.length; i++) mask[i] = +(gray[i] < 142);
+  const boxes = components(mask, width, queue)
+    .sort((a, b) => b.h - a.h)
+    .slice(0, 500);
+  const center = (q: Box) => q.x + q.w / 2;
+  // Estimate slope and horizontal compression from pairs of serial digits.
+  const candidates = [];
+  for (const b of boxes) {
+    const cx = center(b);
+    if (cx < 1.9 * b.h || b.y < 0.4 * b.h) continue;
+    const near = boxes.filter(
+      (q) =>
+        q !== b &&
+        center(q) < cx &&
+        cx - center(q) < 3.5 * b.h &&
+        Math.abs(q.h / b.h - 1) < 0.25,
     );
-  for (const b of boxes.sort((a, b) => b.h - a.h)) {
-    const cx = b.x + b.w / 2;
-    if (
-      cx < 3.12 * b.h ||
-      cx + 0.32 * b.h > width ||
-      b.y < 0.54 * b.h ||
-      b.y + b.h > height
-    )
-      continue;
-    // Larger vehicle plates have a shorter top row and different digit spacing.
-    const standard = row(b, [-1.28, -0.94, -0.6], -0.68, 0.51);
-    const large = !standard.every(Boolean);
-    if (!large && (cx < 3.48 * b.h || b.y < 0.78 * b.h)) continue;
-    const lower = row(
-      b,
-      large ? [-2.23, -1.57, -0.67, 0] : [-2.43, -1.74, -0.68, 0],
-      0,
-      1,
-    );
-    if (lower.filter(Boolean).length < 2) continue;
-    const compact = row(b, [-1.23, -0.96, -0.67], -0.45, 0.35);
-    if (large && compact.filter(Boolean).length < 2) continue;
-    const crop = (x: number, y: number, w: number, h: number) => ({
-      x: Math.round(cx + x * b.h),
-      y: Math.round(b.y + y * b.h),
-      w: Math.round(w * b.h),
-      h: Math.round(h * b.h),
-    });
-    const read = (box: Box, charset: string) => {
-      if (charset === "0123456789" && box.w / box.h < 0.28) return "1";
-      const sample = feature(gray, width, box);
-      if (!sample) return "";
-      // Plate 6 and 9 have an open diagonal stroke instead of a rounded cap.
-      if (charset === "0123456789") {
-        const band = (y: number) => sample.slice(y * 16, y * 16 + 16);
-        const hollow = (y: number) => {
-          const line = band(y);
-          return line[1] > 0.6 && line[14] > 0.6 && line[7] < 0.35;
-        };
-        const open = (y: number) => band(y).filter((v) => v > 0.55).length <= 8;
-        if (hollow(12) && open(3) && band(3)[14] < 0.2 && !hollow(4))
-          return "6";
-        if (hollow(3) && open(12) && band(12)[1] < 0.2 && !hollow(11))
-          return "9";
-      }
-      const scores = [...new Set(charset)]
-        .map((char) => {
-          const ref = template(char);
-          if (!ref) return { char, score: 1 };
-          let score = 0;
-          for (let i = 0; i < sample.length; i++)
-            score += (sample[i] - ref[i]) ** 2;
-          return { char, score: score / sample.length };
-        })
-        .sort((a, b) => a.score - b.score);
-      return scores[0]?.score < 0.3 ? scores[0].char : "";
-    };
-    const digits = "0123456789";
-    const serial = lower
-      .slice(lower.findIndex(Boolean))
-      .map((q) => (q ? read(q, digits) : ""));
-    const code = large
-      ? [-1.23, -0.96, -0.67].map((dx, i) =>
-          read(compact[i] ?? crop(dx - 0.14, -0.48, 0.28, 0.405), digits),
-        )
-      : standard.map((q) => read(q!, digits));
-    const pairs = names.filter((n) => n.length === 2);
-    const region = [0, 1]
-      .map((i) =>
-        read(
-          large
-            ? crop(-2.17 + i * 0.38, -0.49, 0.38, 0.4)
-            : crop(-2.63 + i * 0.57, -0.73, 0.57, 0.6),
-          pairs.map((n) => n[i]).join(""),
-        ),
-      )
-      .join("");
-    const kana = read(
-      large ? crop(-3.02, 0.22, 0.48, 0.48) : crop(-3.36, 0.18, 0.65, 0.66),
-      "あいうえおかきくけこさすせそたてとなにぬねのはひふへほまみむめもやゆよらりるれろわ",
-    );
-    // Compare the blue channel with red and green in the bright parts of the serial.
-    // These are the background on white/yellow plates and the strokes on green/black.
-    let yellow = 0,
-      bright = 0;
-    for (const q of lower) {
-      if (!q) continue;
-      for (let y = q.y; y < q.y + q.h; y++)
-        for (let x = q.x; x < q.x + q.w; x++) {
-          const i = y * width + x;
-          if (gray[i] < 142 !== lightInk) continue;
-          const p = 4 * i;
-          bright++;
-          if (data[p + 2] < 0.72 * Math.min(data[p], data[p + 1])) yellow++;
+    for (const left of near) {
+      const dx = cx - center(left),
+        slope = (b.y + b.h / 2 - left.y - left.h / 2) / dx;
+      if (Math.abs(slope) > 0.46) continue;
+      for (const large of [false, true]) {
+        const offsets = large
+          ? [-2.23, -1.57, -0.67, 0]
+          : [-2.43, -1.74, -0.68, 0];
+        const top = large ? [-1.23, -0.96, -0.67] : [-1.28, -0.94, -0.6];
+        const step = large ? 0.35 : 0.51,
+          dy = large ? -0.45 : -0.68;
+        for (let start = 0; start < 3; start++) {
+          const sx = dx / -offsets[start],
+            sy = (left.h + b.h) / 2;
+          if (sx / sy < 0.62 || sx / sy > 1.48) continue;
+          const base = b.y + (b.h - sy) / 2;
+          let shear = 0;
+          const point = (x: number, y: number) => ({
+            x: cx + x * sx - (y - 0.5) * sy * (slope + shear),
+            y: base + y * sy + x * sx * slope,
+          });
+          function match(x: number, y: number, h: number) {
+            const p = point(x, y + h / 2);
+            let best: Box | undefined,
+              dist = 1;
+            for (const q of boxes) {
+              const dh = Math.abs(q.h / sy - h) / h;
+              if (dh > 0.22) continue;
+              const ex = Math.abs(center(q) - p.x) / sx,
+                ey = Math.abs(q.y + q.h / 2 - p.y) / sy;
+              if (ex > (h === 1 ? 0.19 : 0.14) || ey > 0.15) continue;
+              const d = ex + ey + dh * 0.5;
+              if (d < dist) {
+                dist = d;
+                best = q;
+              }
+            }
+            return best;
+          }
+          let upper = top.map((x) => match(x, dy, step));
+          // A tilted front plate can shift the upper row sideways relative to the digits.
+          if (lightInk && start === 0 && upper.filter(Boolean).length < 2) {
+            for (const tilt of [0.18, -0.18]) {
+              shear = tilt;
+              upper = top.map((x) => match(x, dy, step));
+              if (upper.every(Boolean)) break;
+            }
+            if (!upper.every(Boolean)) continue;
+          }
+          if (new Set(upper.filter(Boolean)).size < 2) continue;
+          const lower = offsets.map((x) => match(x, 0, 1));
+          if (
+            lower.slice(start).some((q) => !q) ||
+            lower.slice(0, start).some(Boolean)
+          )
+            continue;
+          const rank =
+            upper.filter(Boolean).length * 2 +
+            4 -
+            start -
+            Math.abs(sx / sy - 1) -
+            Math.abs(slope);
+          candidates.push({
+            large,
+            upper,
+            lower,
+            point,
+            rank,
+            sx,
+            sy,
+            slope,
+            top,
+            dy,
+            step,
+          });
         }
+      }
     }
-    const warm = yellow > bright * 0.5;
-    const color: "green" | "black" | "yellow" | "white" = lightInk
-      ? warm
-        ? "black"
-        : "green"
-      : warm
-        ? "yellow"
-        : "white";
-    return {
-      regionName: pairs.includes(region) ? region : "",
-      classNumber: code.every(Boolean) ? code.join("") : "",
-      kana,
-      serialRaw: serial.every(Boolean) ? serial.join("") : "",
-      color,
-    };
   }
-  return null;
+  const selected = candidates.sort((a, b) => b.rank - a.rank)[0];
+  if (!selected) return null;
+  const { large, upper, lower, point, rank, sx, sy, slope, top, dy, step } =
+    selected;
+  const crop = (x: number, y: number, w: number, h: number) => {
+    const p = point(x + w / 2, y + h / 2);
+    return {
+      x: Math.round(p.x - (w * sx) / 2),
+      y: Math.round(p.y - (h * sy) / 2),
+      w: Math.round(w * sx),
+      h: Math.round(h * sy),
+    };
+  };
+  const read = (box: Box, charset: string, aligned?: Float32Array | null) => {
+    if (
+      charset === "0123456789" &&
+      (box.w / box.h < 0.28 ||
+        (aligned && box.w / box.h - Math.abs(slope) < 0.26))
+    )
+      return "1";
+    const sample = aligned ?? feature(gray, width, box);
+    if (!sample) return "";
+    // Plate 6 and 9 have an open diagonal stroke instead of a rounded cap.
+    if (charset === "0123456789") {
+      const band = (y: number) => sample.slice(y * 16, y * 16 + 16);
+      const hollow = (y: number) => {
+        const line = band(y);
+        return line[1] > 0.6 && line[14] > 0.6 && line[7] < 0.35;
+      };
+      const open = (y: number) => band(y).filter((v) => v > 0.55).length <= 8;
+      if (
+        (hollow(12) ||
+          (band(12)[2] > 0.6 &&
+            band(12)[12] > 0.6 &&
+            band(12)[7] < 0.35 &&
+            band(6)[13] < 0.2)) &&
+        open(3) &&
+        band(3)[14] < 0.2 &&
+        !hollow(4)
+      )
+        return "6";
+      if (hollow(3) && open(12) && band(12)[1] < 0.2 && !hollow(11)) return "9";
+    }
+    const scores = [...new Set(charset)]
+      .map((char) => {
+        const ref = template(char);
+        if (!ref) return { char, score: 1 };
+        let score = 0;
+        for (let i = 0; i < sample.length; i++)
+          score += (sample[i] - ref[i]) ** 2;
+        return { char, score: score / sample.length };
+      })
+      .sort((a, b) => a.score - b.score);
+    return scores[0]?.score < 0.3 ? scores[0].char : "";
+  };
+  const digits = "0123456789";
+  const serialOffsets = large
+    ? [-2.23, -1.57, -0.67, 0]
+    : [-2.43, -1.74, -0.68, 0];
+  const serial = lower
+    .map((q, i) => {
+      if (!q) return "";
+      const aligned =
+        Math.abs(slope) > 0.09
+          ? patch(serialOffsets[i] - 0.31, -0.035, 0.62, 1.07)
+          : null;
+      return read(q, digits, aligned);
+    })
+    .slice(lower.findIndex(Boolean));
+  const code = upper.map((q, i) =>
+    read(q ?? crop(top[i] - 0.14, dy - 0.025, 0.28, step + 0.05), digits),
+  );
+  // Read the entire place name against the list of valid regions. Sample in
+  // plate coordinates so a sloping baseline doesn't cut through adjacent glyphs.
+  function patch(x: number, y: number, w: number, h: number) {
+    const size = 40,
+      buf = new Uint8Array(size * size);
+    for (let j = 0; j < size; j++)
+      for (let i = 0; i < size; i++) {
+        const p = point(x + ((i + 0.5) * w) / size, y + ((j + 0.5) * h) / size);
+        buf[j * size + i] =
+          gray[Math.round(p.y) * width + Math.round(p.x)] ?? 255;
+      }
+    return feature(buf, size, { x: 0, y: 0, w: size, h: size });
+  }
+  const costs = new Map<string, number>();
+  const span = large ? 0.76 : 1.14;
+  for (const length of [1, 2, 3, 4]) {
+    const options = names.filter((n) => n.length === length);
+    if (!options.length) continue;
+    const cw = span / length;
+    for (const shift of [0, -0.07, 0.07]) {
+      const chars = Array.from({ length }, (_, i) =>
+        patch(
+          (large ? -2.17 : -2.63) + i * cw + shift,
+          large ? -0.49 : -0.73,
+          cw,
+          large ? 0.4 : 0.6,
+        ),
+      );
+      if (chars.some((c) => !c)) continue;
+      for (const name of options) {
+        let total = 0;
+        for (let i = 0; i < length; i++) {
+          const ref = template(name[i]),
+            sample = chars[i]!;
+          if (!ref) {
+            total = Infinity;
+            break;
+          }
+          for (let j = 0; j < 256; j++) total += (sample[j] - ref[j]) ** 2;
+        }
+        const cost = total / (256 * length) + Math.abs(shift) * 0.07;
+        costs.set(name, Math.min(costs.get(name) ?? 1, cost));
+      }
+    }
+  }
+  const ranked = [...costs].sort((a, b) => a[1] - b[1]);
+  const region =
+    ranked.length &&
+    ranked[0][1] < 0.235 &&
+    (ranked[1]?.[1] ?? 1) - ranked[0][1] > 0.009
+      ? ranked[0][0]
+      : "";
+  const kana = read(
+    large ? crop(-3.02, 0.22, 0.48, 0.48) : crop(-3.36, 0.18, 0.65, 0.66),
+    "あいうえおかきくけこさすせそたてとなにぬねのはひふへほまみむめもやゆよらりるれろわ",
+    Math.abs(slope) > 0.07
+      ? large
+        ? patch(-3.02, 0.22, 0.48, 0.48)
+        : patch(-3.36, 0.18, 0.65, 0.66)
+      : null,
+  );
+  // Compare the blue channel with red and green in the bright parts of the serial.
+  // These are the background on white/yellow plates and the strokes on green/black.
+  let yellow = 0,
+    bright = 0;
+  for (const q of lower) {
+    if (!q) continue;
+    for (let y = q.y; y < q.y + q.h; y++)
+      for (let x = q.x; x < q.x + q.w; x++) {
+        const i = y * width + x;
+        if (gray[i] < 142 !== lightInk) continue;
+        const p = 4 * i;
+        bright++;
+        if (data[p + 2] < 0.72 * Math.min(data[p], data[p + 1])) yellow++;
+      }
+  }
+  const warm = yellow > bright * 0.5;
+  const color: "green" | "black" | "yellow" | "white" = lightInk
+    ? warm
+      ? "black"
+      : "green"
+    : warm
+      ? "yellow"
+      : "white";
+  if (!region && (!code.every(Boolean) || !serial.every(Boolean))) return null;
+  return {
+    quality:
+      rank +
+      (region ? 2 : 0) +
+      (serial.every(Boolean) ? 2 : 0) +
+      (code.every(Boolean) ? 1 : 0),
+    regionName: region,
+    classNumber: code.every(Boolean) ? code.join("") : "",
+    kana,
+    serialRaw: serial.every(Boolean) ? serial.join("") : "",
+    color,
+  };
 }
 
 // Trim whitespace and compare ink coverage in a normalized grid.
