@@ -1,7 +1,12 @@
 import { predictDigits } from "./plateClassifier.ts";
 // Front-facing plates. Locate the baseline using connected digit strokes.
 type Box = { x: number; y: number; w: number; h: number };
-function components(mask: Uint8Array, width: number, queue: Int32Array) {
+function components(
+  mask: Uint8Array,
+  width: number,
+  queue: Int32Array,
+  dots: Box[],
+) {
   const boxes: Box[] = [];
   for (let i = 0; i < mask.length; i++) {
     if (!mask[i]) continue;
@@ -37,6 +42,14 @@ function components(mask: Uint8Array, width: number, queue: Int32Array) {
     }
     const w = right - left + 1,
       h = bottom - top + 1;
+    if (
+      h >= 4 &&
+      h <= 70 &&
+      w / h > 0.45 &&
+      w / h < 1.6 &&
+      count > w * h * 0.48
+    )
+      dots.push({ x: left, y: top, w, h });
     if (
       h >= 13 &&
       w / h > 0.105 &&
@@ -259,6 +272,7 @@ function detect(
     fields.vectors.slice(-3),
     fields.classNumber,
     user,
+    true,
   );
   return fields;
 }
@@ -274,7 +288,8 @@ function scan(
 ) {
   const mask = new Uint8Array(gray.length);
   for (let i = 0; i < gray.length; i++) mask[i] = +(gray[i] < 142);
-  const boxes = components(mask, width, queue)
+  const dots: Box[] = [];
+  const boxes = components(mask, width, queue, dots)
     .sort((a, b) => b.h - a.h)
     .slice(0, 500);
   const center = (q: Box) => q.x + q.w / 2;
@@ -290,7 +305,32 @@ function scan(
         cx - center(q) < 3.5 * b.h &&
         Math.abs(q.h / b.h - 1) < 0.25,
     );
+    // A single digit has three leading dots. Use their baseline and spacing
+    // in place of the missing digits and require all three dots.
+    const dotRow = dots.filter(
+      (q) =>
+        q.h / b.h > 0.09 &&
+        q.h / b.h < 0.24 &&
+        Math.abs(q.y + q.h / 2 - b.y - b.h / 2) < b.h &&
+        center(q) < cx &&
+        cx - center(q) < 3.4 * b.h,
+    );
+    for (const first of dotRow) {
+      const span = cx - center(first);
+      if (span < 1.55 * b.h || span > 3.4 * b.h) continue;
+      const rise = b.y + b.h / 2 - first.y - first.h / 2;
+      const matches = [1.74, 0.68].every((offset) =>
+        dotRow.some(
+          (q) =>
+            Math.abs(cx - center(q) - (span * offset) / 2.43) < 0.12 * b.h &&
+            Math.abs(b.y + b.h / 2 - q.y - q.h / 2 - (rise * offset) / 2.43) <
+              0.09 * b.h,
+        ),
+      );
+      if (matches) near.push(first);
+    }
     for (const left of near) {
+      const single = left.h < b.h * 0.25;
       const dx = cx - center(left),
         slope = (b.y + b.h / 2 - left.y - left.h / 2) / dx;
       if (Math.abs(slope) > 0.46) continue;
@@ -301,9 +341,9 @@ function scan(
         const top = large ? [-1.23, -0.96, -0.67] : [-1.28, -0.94, -0.6];
         const step = large ? 0.35 : 0.51,
           dy = large ? -0.45 : -0.68;
-        for (let start = 0; start < 3; start++) {
+        for (let start = 0; start < (single ? 1 : 3); start++) {
           const sx = dx / -offsets[start],
-            sy = (left.h + b.h) / 2;
+            sy = single ? b.h : (left.h + b.h) / 2;
           if (sx / sy < 0.62 || sx / sy > 1.48) continue;
           const base = b.y + (b.h - sy) / 2;
           let shear = 0;
@@ -342,7 +382,9 @@ function scan(
           if (new Set(upper.filter(Boolean)).size < 2) continue;
           const lower = offsets.map((x) => match(x, 0, 1));
           if (
-            lower.slice(start).some((q) => !q) ||
+            (single
+              ? !lower[3] || lower.slice(0, 3).some(Boolean)
+              : lower.slice(start).some((q) => !q)) ||
             lower.slice(0, start).some(Boolean)
           )
             continue;
@@ -463,30 +505,37 @@ function scan(
   for (const length of [1, 2, 3, 4]) {
     const options = names.filter((n) => n.length === length);
     if (!options.length) continue;
-    const cw = span / length;
-    for (const shift of [0, -0.07, 0.07]) {
-      const chars = Array.from({ length }, (_, i) =>
-        patch(
-          (large ? -2.17 : -2.63) + i * cw + shift,
-          large ? -0.49 : -0.73,
-          cw,
-          large ? 0.4 : 0.6,
-        ),
-      );
-      if (chars.some((c) => !c)) continue;
-      for (const name of options) {
-        let total = 0;
-        for (let i = 0; i < length; i++) {
-          const ref = template(name[i]),
-            sample = chars[i]!;
-          if (!ref) {
-            total = Infinity;
-            break;
+    for (const spanScale of length >= 3 ? [1, 1.08] : [1]) {
+      const cw = length === 1 ? span * 0.52 : (span * spanScale) / length;
+      for (const shift of length >= 3
+        ? [0, -0.07, 0.07, 0.11, 0.15]
+        : [0, -0.07, 0.07]) {
+        const chars = Array.from({ length }, (_, i) =>
+          patch(
+            (large ? -2.17 : -2.63) +
+              i * cw +
+              shift +
+              (length === 1 ? span * 0.24 : 0),
+            large ? -0.49 : -0.73,
+            cw,
+            large ? 0.4 : 0.6,
+          ),
+        );
+        if (chars.some((c) => !c)) continue;
+        for (const name of options) {
+          let total = 0;
+          for (let i = 0; i < length; i++) {
+            const ref = template(name[i]),
+              sample = chars[i]!;
+            if (!ref) {
+              total = Infinity;
+              break;
+            }
+            for (let j = 0; j < 256; j++) total += (sample[j] - ref[j]) ** 2;
           }
-          for (let j = 0; j < 256; j++) total += (sample[j] - ref[j]) ** 2;
+          const cost = total / (256 * length) + Math.abs(shift) * 0.07;
+          costs.set(name, Math.min(costs.get(name) ?? 1, cost));
         }
-        const cost = total / (256 * length) + Math.abs(shift) * 0.07;
-        costs.set(name, Math.min(costs.get(name) ?? 1, cost));
       }
     }
   }
